@@ -416,6 +416,8 @@ function build(raw){
     l.short = got!=null&&l.qty ? Math.max(0,l.qty-got) : m ? +m[1] : fullSum ? 0 : partShort ? partShort : g&&l.qty ? Math.max(0,l.qty-+g[1]) : 0;
     l.recvParts=hasRecv&&!fullPair ? recvSum : null;
     l.qtyState = l.short ? `Thiếu ${l.short}` : got!=null||g||(batches.length<2&&/du sl|du so luong|nhan du|\bdu\b/.test(n)) ? 'Đủ' : fullSum ? 'Đủ' : 'Chưa ghi';
+    /* Apex One: file mua hàng không có cột Note nhập kho; theo xác nhận của người dùng, hàng đã về kho đều đủ số lượng */
+    if(l.team==='Apex One'&&l.state==='Đã về kho'){ l.short=0; l.qtyState='Đủ'; }
   }
   const ncc={}, nccKey=q=>q.team+'|'+norm(q.name||'#'+q._key+q._row);
   for(const q of quotes){
