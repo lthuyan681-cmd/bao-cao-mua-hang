@@ -1,0 +1,1216 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Báo cáo mua hàng</title>
+<style>
+:root{--navy:#1f3864;--blue:#2878d6;--pink:#be185d;--line:#e5e7eb;--mut:#6b7280;--bg:#f9fafb;--red:#c2410c;--green:#15803d;--amber:#a16207}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.45 "Segoe UI",system-ui,sans-serif;color:#1f2937;background:var(--bg);display:flex;min-height:100vh}
+aside{width:230px;flex:none;border-right:1px solid var(--line);background:#fcfcfb;padding:16px 11px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 6px 14px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.logo{width:34px;height:34px;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;display:grid;place-items:center}
+.brand small{display:block;color:var(--mut)}
+nav button{display:flex;justify-content:space-between;width:100%;border:1px solid transparent;background:none;font:inherit;text-align:left;padding:9px 11px;border-radius:7px;cursor:pointer;margin-bottom:2px;color:#374151}
+nav button.on{background:#f1f2f4;border-color:var(--line);border-left:3px solid var(--blue);font-weight:600}
+nav span{color:var(--mut);font-size:11px}
+.sync{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;font-size:12px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#16a34a;margin-right:6px}
+.dot.bad{background:#dc2626}.dot.busy{background:#eab308}
+.btn{font:inherit;border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:7px 12px;cursor:pointer}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+main{flex:1;min-width:0;padding:20px 24px}
+h1{font-size:19px}.sub{color:var(--mut);max-width:760px;margin:3px 0 14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.pill{font:inherit;border:1px solid #d1d5db;background:#fff;border-radius:99px;padding:6px 16px;cursor:pointer}
+.pill.on{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+.spacer{flex:1}
+select,input{font:inherit;border:1px solid #d1d5db;border-radius:6px;padding:6px 8px;background:#fff;max-width:200px}
+label{font-size:11px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+.title{border-left:5px solid var(--navy);padding-left:12px;margin:12px 0}
+.title h2{color:var(--navy);font-size:21px;text-transform:uppercase}
+.title div{color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px}
+.kpi b{font-size:23px;color:var(--navy);margin-right:5px}
+.kpi.g b{color:var(--green)}.kpi.r b{color:var(--red)}
+.kpi div{color:var(--mut);font-size:12px}
+h3{color:var(--navy);font-size:14px;margin:18px 0 8px;display:flex;gap:8px;align-items:center}
+h3 i{font-style:normal;background:var(--navy);color:#fff;border-radius:50%;width:21px;height:21px;display:grid;place-items:center;font-size:12px;flex:none}
+h3 small{font-weight:400;color:var(--mut)}
+.scroll{overflow:auto;max-height:70vh;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;background:#fff}
+th{background:var(--navy);color:#fff;text-align:left;padding:7px 9px;font-weight:600;position:sticky;top:0;white-space:nowrap;border-right:1px solid #3b5290;cursor:default}
+td{padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+.n{text-align:right;white-space:nowrap}.nw{white-space:nowrap}
+tr.total td{font-weight:700;background:#f3f4f6}
+.tag{display:inline-block;padding:1px 8px;border-radius:5px;background:#eef1f5;font-size:11px;white-space:nowrap}
+.tag.g{background:#dcfce7;color:var(--green)}.tag.r{background:#ffedd5;color:var(--red)}.tag.a{background:#fef9c3;color:var(--amber)}.tag.b{background:#dbeafe;color:#1d4ed8}
+.up{color:var(--red);font-weight:600}.down{color:var(--green);font-weight:600}
+.mut{color:var(--mut);font-size:11px}
+a{color:var(--blue);text-decoration:none}
+.empty{padding:14px;color:var(--mut);border:1px dashed var(--line);border-radius:6px}
+textarea{width:100%;height:340px;font:12px/1.5 Consolas,monospace;padding:10px;border:1px solid #d1d5db;border-radius:6px}
+.alert{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:9px 12px;border-radius:8px;margin-bottom:10px}
+@media (max-width:820px){body{display:block}aside{width:auto;height:auto;position:static}nav{display:flex;flex-wrap:wrap}nav button{width:auto}main{padding:12px}}
+@media print{aside,.bar,.noprint{display:none!important}body{display:block;background:#fff}main{padding:0}.card{border:0;padding:0}.scroll{max-height:none;overflow:visible;border:0}th{position:static}table{font-size:10px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4 landscape;margin:8mm}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><div class="logo">MH</div><div><b>Báo cáo mua hàng</b><small>Zen 8 · Apex One · Team X<br>Đơn từ 20/10/2026</small></div></div>
+  <nav id="nav"></nav>
+  <div class="sync">
+    <div id="syncText" style="margin-bottom:8px"><span class="dot busy"></span>Đang tải dữ liệu…</div>
+    <button class="btn primary" id="reload" style="width:100%">Làm mới ngay</button>
+  </div>
+</aside>
+<main>
+  <h1 id="pageTitle">Báo cáo tuần</h1>
+  <p class="sub" id="pageSub"></p>
+  <div id="errors"></div>
+  <div class="card">
+    <div class="bar" id="teams"></div>
+    <div class="bar" id="filters"></div>
+    <div id="view"><div class="empty">Đang đọc dữ liệu từ Google Sheet…</div></div>
+  </div>
+</main>
+
+<script>
+"use strict";
+/* ================= NGUỒN DỮ LIỆU ================= */
+const FILES = {
+  zenBuy:'1LPi64vKqeMajlcCLG9e86NKdKGboMArNICvo-Q4mzbM', zenCost:'15PwwHafcKSRHLimw0qoFoOQxawm5aqOurL0imBY8DQk',
+  apexCost:'1sGizs_YEy-cFCxlA5Jqz4_3Op292iNZQcwpffXht2RE', apexBuy:'19ura8lDpLKOom4vxOAlLCZ0neGOH5d8Pc-RDt9pdCMo',
+  xBuy:'1kF8NiWlVwXCfYqN1XRNnc2T497dw-CLZBs99P5-6qsE', xCost:'1fp0-754uXMpK-qfX_jTgPOCb84Rd4TC41Ljn9LdB0aM'
+};
+const TABS = {
+  zBuy:['zenBuy',1108021964,'Zen 8 · Mua hàng'], zQuote:['zenBuy',1407953789,'Zen 8 · Báo giá sp test'],
+  zWig:['zenBuy',1281094667,'Zen 8 · Báo giá tóc giả'], zPl:['zenBuy',1637883451,'Zen 8 · Báo giá hàng Balan'],
+  zGoods:['zenCost',815447706,'Zen 8 · Chi phí 1688'], zShip:['zenCost',1691964421,'Zen 8 · Vận chuyển'],
+  aGoods:['apexCost',1470684994,'Apex One · Nguồn nhập hàng'], aShip:['apexCost',298952156,'Apex One · Vận chuyển'],
+  aBuy:['apexBuy',773102914,'Apex One · Mua hàng'], aSew:['apexBuy',491423880,'Apex One · Hàng đặt may'],
+  xQuote:['xBuy',1708120152,'Team X · Báo giá test'], xBuy:['xBuy',872117977,'Team X · Mua hàng'],
+  xGoods:['xCost',815447706,'Team X · 1688'], xShip:['xCost',1691964421,'Team X · Vận chuyển']
+};
+const TEAMS = ['Zen 8','Apex One','Team X'];
+const REFRESH_MIN = 5;
+const sheetUrl = k => `https://docs.google.com/spreadsheets/d/${FILES[TABS[k][0]]}/edit#gid=${TABS[k][1]}`;
+
+/* ================= TIỆN ÍCH ================= */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean = s => String(s ?? '').replace(/\s+/g,' ').trim();
+const norm = s => clean(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+
+function parseCSV(t){
+  const rows=[]; let row=[], v='', q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){v+='"';i++;} else q=false; } else v+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){row.push(v);v='';}
+    else if(c==='\n'){row.push(v);rows.push(row);row=[];v='';}
+    else if(c!=='\r') v+=c;
+  }
+  if(v!==''||row.length){row.push(v);rows.push(row);}
+  return rows;
+}
+/* Đọc số kiểu VN (1.234,5) lẫn kiểu Mỹ (1,234.5) */
+function num(s){
+  let t=String(s??'').trim(); if(!t||t.startsWith('#')) return null;
+  t=t.replace(/[^\d.,-]/g,''); if(!/\d/.test(t)) return null;
+  const d=t.lastIndexOf('.'), c=t.lastIndexOf(',');
+  if(d>=0&&c>=0){ t = d>c ? t.replace(/,/g,'') : t.replace(/\./g,'').replace(',','.'); }
+  else if(d>=0||c>=0){
+    const sep=d>=0?'.':',', p=t.split(sep);
+    if(p.length>2 || (p[1].length===3 && p[0]!=='0' && p[0]!=='')) t=p.join(''); else t=p.join('.');
+  }
+  const n=parseFloat(t); return isFinite(n)?n:null;
+}
+const day = (y,m,d) => { const x=new Date(y,m-1,d); return x.getMonth()===m-1&&x.getDate()===d?x:null; };
+const today = () => { const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); };
+const addDays = (d,n) => new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const diff = (a,b) => Math.round((a-b)/864e5);
+/* Ngày nghỉ phép (năm-tháng-ngày). Nghỉ thêm ngày nào thì ghi thêm vào đây. */
+const LEAVE = ['2026-12-04'];
+const isLeave = d => LEAVE.includes(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
+/* Số ngày làm việc sau ngày b đến hết ngày a: không tính T7, CN và ngày nghỉ phép */
+const workDiff = (a,b) => { let n=0; for(let d=new Date(b.getFullYear(),b.getMonth(),b.getDate()+1); d<=a; d.setDate(d.getDate()+1)){ if(d.getDay()!==0&&d.getDay()!==6&&!isLeave(d)) n++; } return n; };
+function pdate(s){
+  const t=String(s??'');
+  let m=t.match(/(?<!\d)(\d{1,2})\s*[\/-]\s*(\d{1,2})(?:\s*[\/-]\s*(\d{4}))?(?!\d)/);
+  if(!m) return null;
+  let a=+m[1], b=+m[2], y=m[3]?+m[3]:null;
+  if(b>12 && a<=12){ [a,b]=[b,a]; }
+  if(!y){ const now=today(); y=now.getFullYear(); if(b>now.getMonth()+3) y--; }
+  return day(y,b,a);
+}
+/* Ngày dự kiến hay bị nhập lộn ngày/tháng: nếu vô lý so với ngày gửi thì đảo lại */
+function fixEta(eta, ref, warn){
+  if(!eta||!ref) return eta;
+  const ok = d => d && diff(d,ref)>=0 && diff(d,ref)<=75;
+  if(ok(eta)) return eta;
+  const sw = eta.getDate()<=12 ? day(eta.getFullYear(), eta.getDate(), eta.getMonth()+1) : null;
+  if(ok(sw)){ warn && warn(`Ngày dự kiến ${fd(eta)} nằm trước ngày gửi ${fd(ref)} → hiểu là ${fd(sw)}`); return sw; }
+  warn && warn(`Ngày dự kiến ${fd(eta)} bất thường so với ngày gửi ${fd(ref)}`);
+  return eta;
+}
+const fd = d => d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getFullYear()).slice(2)}` : '–';
+const fn = (n,dec=0) => n==null ? '–' : n.toLocaleString('vi-VN',{maximumFractionDigits:dec});
+const fm = n => n==null||n===0 ? '–' : (Math.abs(n)>=1e6 ? fn(n/1e6,1)+' tr' : fn(n));
+const sum = (a,f) => a.reduce((s,x)=>s+(f(x)||0),0);
+const uniq = a => [...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'vi'));
+const link = (u,label) => /^https?:\/\//i.test(clean(u).split(' ')[0]) ? `<a href="${esc(clean(u).split(' ')[0])}" target="_blank" rel="noopener noreferrer">${label}</a>` : '';
+const offerId = u => (String(u).match(/offer\/(\d+)/)||[])[1] || '';
+const skuKey = s => clean(s).toUpperCase().replace(/\s/g,'');
+function country(s){
+  const t=norm(s);
+  if(!t||t.startsWith('http')) return '';
+  if(t==='slovakia') return 'Slovakia';
+  if(t.includes('kuwait')||/\bkw\b/.test(t)) return 'Kuwait';
+  if(t.startsWith('ksa')) return 'KSA';
+  if(t.startsWith('uae')) return 'UAE';
+  if(t==='tbn'||t.includes('spain')) return 'Tây Ban Nha';
+  if(t.startsWith('romani')) return 'Romania';
+  return clean(s);
+}
+const sourceOf = (url,price,note) => {
+  const t=String(url)+' '+String(price)+' '+String(note);
+  if(/zł|ngọc|c ngoc/i.test(t)) return 'C Ngọc (Ba Lan)';
+  if(/1688\.com/i.test(url)) return '1688';
+  if(/taobao/i.test(url)) return 'Taobao';
+  return url||price ? 'Nguồn khác' : '';
+};
+
+/* Truy cập cột theo TÊN tiêu đề để chèn thêm cột không làm lệch số liệu */
+function table(key, rows, spec, missing){
+  const head=(rows[0]||[]).map(h=>norm(h).replace(/\s/g,''));
+  const idx={};
+  for(const [name,re] of Object.entries(spec)){
+    idx[name]=head.findIndex(h=>re.test(h));
+    if(idx[name]<0 && !['inNote','received','ncc2','ncc3','rate','charge','gnote','why'].includes(name)) missing.push(`${TABS[key][2]}: không tìm thấy cột "${name}" (tiêu đề đã đổi?)`);
+  }
+  return rows.slice(1).map((r,i)=>{
+    const o={_row:i+2,_key:key};
+    for(const name in spec) o[name]=idx[name]<0?'':clean(r[idx[name]]);
+    return o;
+  });
+}
+
+/* ================= DỰNG MÔ HÌNH ================= */
+function build(raw){
+  const warns=[], missing=[];
+  const W=(team,type,r,msg)=>warns.push({team,type,sku:r?.sku||'',name:r?.name||'',msg,key:r?._key,row:r?._row});
+  const T=(k,spec)=>raw[k]?table(k,raw[k],spec,missing):[];
+
+  /* ---- Thanh toán tiền hàng ---- */
+  const goodsSpec={name:/^tensanpham/,sku:/^masp/,country:/^nuocdich/,tracking:/^matracking/,date:/^ngaymua/,qty:/^slsanpham/,vnd:/^tienviet/,team:/^team/,paid:/^trangthai/,bill:/^linkbill/,url:/^linksp/,ship:/^phivanchuyen/,rate:/^rate$/,gnote:/^note$/};
+  const goods=[];
+  const readGoods=(key,team,extra)=>{
+    let last=null;
+    for(const r of T(key,{...goodsSpec,...extra})){
+      if(!r.sku&&!r.name) continue;
+      let date=pdate(r.date);
+      if(!date && last && last.bill && !r.bill) date=last.date;
+      const foreign=num(r.foreign);
+      const g={...r,team,country:country(r.country),date,qty:num(r.qty),amount:num(r.vnd)||null,foreign,
+        paid:/unpaid/i.test(r.paid)?'Chưa TT':/paid/i.test(r.paid)?'Đã TT':'Chưa ghi',
+        unit:r.zl||/zł/.test(r.vnd+r.foreignText)?'C Ngọc (Ba Lan)':'1688',kind:'Tiền hàng'};
+      if(!g.amount) W(team,'Thiếu số tiền',g,'Chưa nhập tiền hàng trong file chi phí');
+      if(date && diff(date,today())>45) W(team,'Ngày bất thường',g,`Ngày mua ${fd(date)} ở tương lai`);
+      goods.push(g); last=g;
+    }
+  };
+  readGoods('zGoods','Zen 8',{foreignText:/^usd/});
+  readGoods('aGoods','Apex One',{zl:/^tienhang/});
+  readGoods('xGoods','Team X',{foreignText:/^usd/});
+
+  /* ---- Vận chuyển ---- */
+  const shipSpec={date:/gui(hang)?$|^ngaykhogui|^ngayguihang/,name:/^tensanpham/,sku:/^masp/,country:/^nuocdich/,tracking:/^matracking/,status:/^trangthaidon/,eta:/^ngaydukien/,qty:/^slsanpham/,boxes:/^so(thung|kien)/,kg:/^cannang/,vnd:/^vnd/,carrier:/^donvivanchuyen/,paid:/^trangthai\(paid/,bill:/^linkbill/,note:/^ghichu/,charge:/^freightcharge/,rate:/^rate$/,why:/^(nguyennhan|lydo)/};
+  const ships=[];
+  const zenShipSig=new Set();
+  let xSkipped=0;
+  const readShip=(key,team)=>{
+    let head=null;
+    for(const r of T(key,shipSpec)){
+      if(!r.sku&&!r.name&&!num(r.vnd)) continue;
+      const sig=[skuKey(r.sku),r.tracking,r.vnd].join('|');
+      if(team==='Zen 8') zenShipSig.add(sig);
+      if(team==='Team X' && (!r.sku || /ZEN|HNLE/i.test(r.sku) || zenShipSig.has(sig))){ xSkipped++; continue; }
+      const sh={...r,team,country:country(r.country),date:pdate(r.date),qty:num(r.qty),amount:num(r.vnd)||null,kg:num(r.kg),
+        paid:/unpaid/i.test(r.paid)?'Chưa TT':/paid/i.test(r.paid)?'Đã TT':'Chưa ghi',unit:r.carrier||'(chưa ghi)',kind:'Vận chuyển'};
+      if(sh.date && diff(sh.date,today())>45){
+        const fixed=day(today().getFullYear(),sh.date.getMonth()+1,sh.date.getDate());
+        W(team,'Ngày bất thường',sh,`Ngày gửi ${fd(sh.date)} ở tương lai → hiểu là ${fd(fixed)}`); sh.date=fixed;
+      }
+      const nk=r.eta.match(/NK\s*(.+)/i);
+      sh.actual=nk?pdate(nk[1]):null;
+      sh.etaDate=nk?null:fixEta(pdate(r.eta),sh.date,m=>W(team,'Ngày bất thường',sh,m));
+      /* Apex: các dòng không ghi phí đi chung kiện với dòng có phí ngay phía trên */
+      if(team==='Apex One'){
+        if(sh.amount){ head=sh; sh.group=[sh]; }
+        else if(head && (!r.bill||r.bill===head.bill)){ head.group.push(sh); sh.head=head; }
+        else head=null;
+      }
+      ships.push(sh);
+    }
+  };
+  readShip('zShip','Zen 8'); readShip('aShip','Apex One'); readShip('xShip','Team X');
+  if(xSkipped) warns.push({team:'Team X',type:'Dữ liệu lẫn team',sku:'',name:'',key:'xShip',msg:`Tab "Vận chuyển" của file Team X đang chứa ${xSkipped} dòng của Zen 8/không có mã SP. Báo cáo đã loại các dòng này.`});
+  for(const s of ships){
+    const h=s.head||s, q=sum(h.group||[h],x=>x.qty);
+    s.share = h.amount && s.qty && q ? h.amount*s.qty/q : (s.amount||null);
+    if(s.head){ s.date ||= h.date; s.etaDate ||= h.etaDate; if(s.unit==='(chưa ghi)') s.unit=h.unit; s.tracking ||= h.tracking; }
+  }
+
+  /* ---- Ghép 1 lô mua với dòng chi phí / vận chuyển tương ứng ---- */
+  function match(lots,list,field){
+    const pairs=[];
+    lots.forEach((l,i)=>list.forEach((x,j)=>{
+      if(x.team!==l.team || skuKey(x.sku).split('.')[0]!==skuKey(l.sku).split('.')[0]) return;
+      let s=0;
+      if(l.tracking && x.tracking && (x.tracking.includes(l.tracking)||l.tracking.includes(x.tracking))) s+=100;
+      if(l.qty && x.qty===l.qty) s+=20;
+      const a=l.order, b=x.date;
+      if(a&&b){ const d=diff(b,a); if(d>=-5&&d<=30) s+=15-Math.min(14,Math.abs(d)/2); else if(Math.abs(d)>60) s-=40; }
+      if(s>=14) pairs.push([s,i,j]);
+    }));
+    pairs.sort((a,b)=>b[0]-a[0] || a[1]-b[1] || a[2]-b[2]);
+    const ul=new Set(), ux=new Set();
+    for(const [,i,j] of pairs){ if(ul.has(i)||ux.has(j)) continue; ul.add(i); ux.add(j); lots[i][field]=list[j]; }
+  }
+
+  /* ---- Lô mua hàng ---- */
+  const buySpec={country:/^desinationcountry|^destination/,proposed:/^dexuatnhap/,carrier:/^carrier/,tracking:/^trackingnumber/,name:/^productname/,sku:/^sku/,status:/^trangthaidonhang/,url:/^tenncc/,qty:/^productquantity/,price:/^dongianhap/,unitVnd:/^dongiavnd/,boxes:/^quantityofcartons/,remark:/^purchasing/,order:/^ngaydathang/,payDate:/^ngayttcho/,factory:/^ngaynhamaygui/,airShip:/^ngaykhotrungchuyen/,eta1:/^ngayvekhodich1\(dukien/,act1:/^ngayvekhodich1\(thucte/,eta2:/^ngayvekhodich2\(dukien/,act2:/^ngayvekhodich2\(thucte/,total:/^thanhtien/,note:/^note$/,inNote:/^notenhapkho/,received:/^(sl|soluong)(thucnhan|nhapkho)/,why:/^(nguyennhan|lydo)/};
+  const lots=[];
+  for(const [key,team] of [['zBuy','Zen 8'],['xBuy','Team X']]){
+    for(const r of T(key,buySpec)){
+      if(!r.name&&!r.sku) continue;
+      lots.push({...r,team,country:country(r.country),qty:num(r.qty),priceN:num(r.price),
+        order:pdate(r.order)||pdate(r.proposed),orderIsProposed:!pdate(r.order)&&!!pdate(r.proposed),
+        factory:pdate(r.factory),airShip:pdate(r.airShip),
+        eta:pdate(r.eta2)||pdate(r.eta1),actual:pdate(r.act2)||(pdate(r.eta2)?null:pdate(r.act1))});
+    }
+  }
+  /* Apex: lô = mỗi dòng trong "Nguồn nhập hàng", bổ sung từ tab "Mua hàng" */
+  const aBuy=T('aBuy',{country:/^quocgia/,name:/^tensanpham/,mkt:/^timemktrequest/,proc:/^trangthaixuly/,note:/^notetumkt/,qty:/^soluong/,price:/^gianhap\(zl/,status:/^trangthaidon/,payDate:/^ngayttcho/,eta:/^ngayvekhodich\(dukien/,actual:/^ngayvekhodich\(thucte/,unitVnd:/^dongia\(vnd/,url:/^tenncc/,why:/^(nguyennhan|lydo)/})
+    .filter(r=>r.name).map(r=>({...r,team:'Apex One',sku:skuKey(r.name.split(/\s*-\s*/)[0]),name:r.name.replace(/^[^-]+-\s*/,''),country:country(r.country),qty:num(r.qty),priceN:num(r.price)}));
+  for(const g of goods.filter(g=>g.team==='Apex One')){
+    lots.push({_key:g._key,_row:g._row,team:'Apex One',sku:g.sku,name:g.name,country:g.country,tracking:g.tracking,qty:g.qty,order:g.date,url:g.url,
+      price:g.zl,priceN:g.zl&&g.qty?num(g.zl)/g.qty:null,pay:g,status:''});
+  }
+  const usedBuy=new Set();
+  const apexLots=lots.filter(l=>l.team==='Apex One');
+  for(const b of aBuy){
+    const l=[...apexLots].reverse().find(l=>!l.buyRow && skuKey(l.sku)===b.sku && (!b.qty||l.qty===b.qty));
+    if(!l) continue;
+    l.buyRow=b; usedBuy.add(b);
+    l.status=b.status; l.eta=pdate(b.eta); l.actual=pdate(b.actual); l.order ||= pdate(b.mkt); l.quotePrice=b.priceN; l.quoteCur='zł';
+  }
+  for(const b of aBuy) if(!usedBuy.has(b)) lots.push({...b,order:pdate(b.mkt),eta:pdate(b.eta),actual:pdate(b.actual)});
+
+  match(lots.filter(l=>!l.pay&&l.team!=='Apex One'),goods.filter(g=>g.team!=='Apex One'),'pay');
+  match(lots,ships,'ship');
+  /* Dự phòng: không khớp mã SP thì ghép tiền vận chuyển theo mã tracking; nhiều lô chung tracking thì chia theo số lượng */
+  const usedShip=new Set(lots.map(l=>l.ship).filter(Boolean));
+  for(const l of lots){
+    if(l.ship||l.team==='Apex One'||!l.tracking||l.tracking.length<6) continue;
+    const s=ships.find(s=>s.team===l.team&&s.tracking&&!usedShip.has(s)&&(s.tracking.includes(l.tracking)||l.tracking.includes(s.tracking)));
+    if(s) l.ship=s;
+  }
+  const shipLots=new Map();
+  for(const l of lots) if(l.ship){ if(!shipLots.has(l.ship)) shipLots.set(l.ship,[]); shipLots.get(l.ship).push(l); }
+
+  /* ---- Báo giá / check giá ---- */
+  const quotes=[];
+  const qSpec={country:/^quocgia/,name:/^tensanpham/,mkt:/^timemktrequest/,proc:/^trangthaixuly/,updated:/timemuahangupdate/,url:/^tenncc/,qty:/^soluong/,price:/^giagoc/,discount:/^giagiam/,kg:/^cannang/,total:/^tongtien/,unit:/^dongia/,note:/^note$|^notenhapkho|^notetumkt/,ncc2:/^(ten)?ncc2/,ncc3:/^(ten)?ncc3/};
+  const procOf=(s,unit)=>/done/i.test(s)?'Đã báo giá':/dang/.test(norm(s))?'Đang xử lý':/chua/.test(norm(s))?'Chưa xử lý':unit?'Đã báo giá':'Chưa ghi trạng thái';
+  const addQ=(key,team,spec)=>{
+    for(const r of T(key,spec)){
+      const unit=num(r.unit);
+      if(!r.name&&!r.url&&!r.mkt&&!unit&&!/done|dang|chua/.test(norm(r.proc))) continue;
+      quotes.push({...r,team,country:country(r.country),date:pdate(r.mkt),status:procOf(r.proc,unit),
+        priceN:num(r.discount)||num(r.price),unitVnd:unit,totalVnd:num(r.total),qty:num(r.qty),source:sourceOf(r.url,r.price,r.note)});
+    }
+  };
+  addQ('zQuote','Zen 8',qSpec); addQ('zWig','Zen 8',qSpec); addQ('xQuote','Team X',qSpec);
+  for(const r of T('zPl',{name:/^tensanpham/,zl:/^giazl/,es:/^giavetbn/,ro:/^giaveromani/})){
+    if(!r.name) continue;
+    for(const [c,v] of [['Tây Ban Nha',r.es],['Romania',r.ro]])
+      quotes.push({_key:'zPl',_row:r._row,team:'Zen 8',country:c,name:r.name,date:null,mkt:'',status:'Đã báo giá',priceN:num(r.zl),price:r.zl+' zł',unitVnd:num(v),source:'C Ngọc (Ba Lan)',url:''});
+  }
+  for(const b of aBuy) quotes.push({...b,date:pdate(b.mkt),status:procOf(b.proc,num(b.unitVnd)),unitVnd:num(b.unitVnd),totalVnd:null,source:'C Ngọc (Ba Lan)',price:b.price});
+  for(const r of T('aSew',{url:/^linktham/,mkt:/^timemktrequest/,proc:/^trangthaixuly/,name:/^tensanpham/,price:/^giamay/})){
+    if(!r.url&&!r.mkt) continue;
+    quotes.push({...r,team:'Apex One',country:'Romania',name:r.name||'(hàng đặt may)',date:pdate(r.mkt),status:procOf(r.proc),source:'Đặt may',priceN:num(r.price),unitVnd:null});
+  }
+
+  /* ---- Tính toán cho từng lô ---- */
+  for(const l of lots){
+    const s=l.ship, p=l.pay, st=norm(l.status), ss=norm(s?.status);
+    const shipArrived=/da den kho/.test(ss);
+    l.actual ||= s?.actual || null;
+    l.airShip ||= s?.date || null;
+    l.order ||= p?.date || null;
+    l.eta = fixEta(l.eta||s?.etaDate||null, l.airShip, m=>W(l.team,'Ngày bất thường',l,m));
+    l.carrier = l.carrier || (s&&s.unit!=='(chưa ghi)'?s.unit:'') || '';
+    l.state = /nhap kho dich/.test(st)||l.actual||shipArrived ? 'Đã về kho'
+      : /dang van chuyen/.test(st)||/dang van chuyen/.test(ss) ? 'Đang vận chuyển'
+      : /chua mua/.test(st) ? 'Chưa mua' : 'Đã mua';
+    l.statusMismatch = shipArrived && /dang van chuyen/.test(st);
+    if(l.statusMismatch) W(l.team,'Lệch trạng thái',l,'File mua hàng ghi "Đang vận chuyển" nhưng tab Vận chuyển ghi "Đã đến kho đích"');
+    l.delay = l.eta ? (l.actual ? diff(l.actual,l.eta) : l.state!=='Đã về kho'&&l.state!=='Chưa mua' ? diff(today(),l.eta) : null) : null;
+    l.late = l.state!=='Đã về kho' && l.delay>0;
+    if(l.late && l.delay>30) W(l.team,'Trễ quá lâu',l,`Quá ngày dự kiến ${l.delay} ngày, kiểm tra lại: hàng đã về mà chưa cập nhật trạng thái?`);
+    if(l.state==='Đang vận chuyển'&&!l.eta) W(l.team,'Thiếu ngày dự kiến',l,'Đang vận chuyển nhưng chưa có ngày dự kiến về');
+    if(l.state==='Đã về kho'&&!l.actual&&l.order&&diff(today(),l.order)<=45) W(l.team,'Thiếu ngày về thực tế',l,'Đã về kho nhưng chưa ghi ngày thực tế');
+    l.goodsVnd = p?.amount ?? null;
+    const sl=s?shipLots.get(s):null;
+    l.shipVnd = s?.share ? (sl&&sl.length>1&&l.qty ? s.share*l.qty/sum(sl,x=>x.qty) : s.share) : null;
+    l.unitGoods = l.goodsVnd && l.qty ? l.goodsVnd/l.qty : null;
+    /* Giá về đích chỉ là giá final khi đã nhập mã tracking (file mua hàng hoặc tab Vận chuyển); chưa có thì chỉ là giá tạm tính, không đem so sánh */
+    l.trackNo = [l.tracking,s?.tracking].map(t=>String(t||'').trim()).find(t=>t.length>=6) || '';
+    l.unitTemp = l.goodsVnd && l.shipVnd && l.qty ? (l.goodsVnd+l.shipVnd)/l.qty : null;
+    l.unitLanded = l.trackNo ? l.unitTemp : null;
+    l.landedState = !l.qty?'Thiếu số lượng':!l.goodsVnd?'Thiếu tiền hàng':!l.shipVnd?'Thiếu tiền vận chuyển':!l.trackNo?'Chờ mã tracking':'Đủ';
+    if(l.state==='Đã về kho'&&l.landedState!=='Đủ') W(l.team,'Thiếu đơn giá',l,`Chưa tính được đơn giá về kho đích:  trong file Chi phí mua hàng (khớp theo mã SP + tracking)`);
+    l.goodsPaid = p?.paid || '';
+    l.shipPaid = s ? (s.head||s).paid : '';
+    l.source = sourceOf(l.url, p?.unit==='C Ngọc (Ba Lan)'?'zł':l.price, l.carrier) || p?.unit || '';
+    /* Đơn giá lúc báo (đã gồm vận chuyển về đích) để so với đơn giá thực tế về kho đích */
+    l.quoteUnit = l.buyRow?.unitVnd ? num(l.buyRow.unitVnd) : null;
+    if(l.quoteUnit==null && l.team!=='Apex One'){
+      const strip=s=>norm(s).replace(/^(ksa|uae|kw|kwt|kuwait|es|sk|pl)\s+/,'').replace(/\s+/g,' ').trim();
+      const id=offerId(l.url), nm=strip(l.name);
+      const cand=quotes.filter(q=>q.team===l.team && q.unitVnd>0 && q.country===l.country && ((id&&offerId(q.url)===id)||(nm&&strip(q.name)===nm)) && (!q.date||!l.order||q.date<=l.order));
+      const q=cand.pop();
+      if(q) l.quoteUnit=q.unitVnd;
+    }
+    l.vsQuote = l.quoteUnit&&l.unitLanded ? (l.unitLanded/l.quoteUnit-1)*100 : null;
+  }
+  for(const l of lots){
+    l.proposedDate = l.team==='Apex One' ? pdate(l.buyRow?.mkt||l.mkt) : pdate(l.proposed);
+    l.orderReal = l.state==='Chưa mua' ? null : l.orderIsProposed ? (l.pay?.date||null) : (l.order||null);
+    l.orderDays = l.proposedDate&&l.orderReal ? workDiff(l.orderReal,l.proposedDate) : null;
+    const note=[l.inNote,l.ship?.note,l.pay?.gnote].filter(Boolean).join(' · '), n=norm(note);
+    const got=num(l.received), m=n.match(/thieu\s*(\d+)/), batches=[...n.matchAll(/nhap(?:\s+truoc)?\s*(\d+)/g)], g=batches.length===1&&!/\bnhan\b/.test(n)?batches[0]:null;
+    l.qtyNote=note;
+    /* "nhập kho 500/1000pcs": số nhận / số đặt (chỉ lấy cặp có số đặt đúng bằng SL của lô) */
+    /* Nhiều đợt nhận: cộng "nhập kho X/SL" và "nhận X" lại; có ghi X/SL với X = SL (vd 1000/1000) thì là đủ */
+    /* Chỉ cộng các đợt trong "Note nhập kho" (cùng một đợt có thể được ghi lặp ở tab Vận chuyển nên không cộng chung, tránh đếm đôi) */
+    const nr=l.inNote?norm(l.inNote):n;
+    const pairs=l.qty?[...nr.matchAll(/(\d[\d.]*)\s*\/\s*(\d[\d.]*)/g)].filter(x=>+x[2].replace(/\./g,'')===l.qty).map(x=>+x[1].replace(/\./g,'')):[];
+    const fullPair=pairs.some(x=>x>=l.qty);
+    /* "nhận 1 thùng 290pcs": bỏ số thùng/kiện, lấy số sản phẩm */
+    const nhanBatches=[...nr.matchAll(/\bnhan\s*(?:\d+\s*(?:thung|kien|carton|ctn|ctns|cs)\s*)?(\d[\d.]*)\s*(?:pcs|sp|cai|hop)?/g)].map(x=>+x[1].replace(/\./g,''));
+    const sayFull=/\bdu\s*(sl|so luong)\b|nhap kho[^.]{0,30}\bdu\b/.test(nr);
+    /* "đã nhập kho UAE 378 pcs": một đợt ghi số kèm đơn vị, không có chữ "nhận" */
+    const inKho=!pairs.length&&!nhanBatches.length?[...nr.matchAll(/nhap kho[^,;·]*?\b(\d[\d.]*)\s*pcs/g)]:[];
+    if(inKho.length===1) nhanBatches.push(+inKho[0][1].replace(/\./g,''));
+    const hasRecv=pairs.length>0||nhanBatches.length>0;
+    const recvSum=sum(pairs.filter(x=>x<l.qty),x=>x)+sum(nhanBatches,x=>x);
+    const partShort=!fullPair&&hasRecv&&recvSum<l.qty ? l.qty-recvSum : 0;
+    const fullSum=fullPair||(sayFull&&!m)||(hasRecv&&recvSum>=l.qty);
+    l.short = got!=null&&l.qty ? Math.max(0,l.qty-got) : m ? +m[1] : fullSum ? 0 : partShort ? partShort : g&&l.qty ? Math.max(0,l.qty-+g[1]) : 0;
+    l.recvParts=hasRecv&&!fullPair ? recvSum : null;
+    l.qtyState = l.short ? `Thiếu ${l.short}` : got!=null||g||(batches.length<2&&/du sl|du so luong|nhan du|\bdu\b/.test(n)) ? 'Đủ' : fullSum ? 'Đủ' : 'Chưa ghi';
+  }
+  const ncc={}, nccKey=q=>q.team+'|'+norm(q.name||'#'+q._key+q._row);
+  for(const q of quotes){
+    const set=(ncc[nccKey(q)]||=new Set());
+    for(const v of [q.url,q.ncc2,q.ncc3]){
+      if(!v) continue;
+      const urls=String(v).match(/https?:\/\/\S+/g);
+      if(urls) urls.forEach(u=>set.add(offerId(u)||u.split('?')[0])); else set.add(norm(v));
+    }
+  }
+  const ptime=s=>{
+    const d=pdate(s), m=String(s||'').match(/(\d{1,2})\s*h\s*(\d{2})?/i);
+    if(!d||!m) return null;
+    let h=+m[1]; if(/chieu|toi/.test(norm(s))&&h<12) h+=12;
+    return new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,+(m[2]||0));
+  };
+  const workHours=(a,b)=>{
+    let total=0;
+    for(let d=new Date(a.getFullYear(),a.getMonth(),a.getDate()); d<=b; d=addDays(d,1)){
+      if(d.getDay()===0||isLeave(d)) continue;
+      const sat=d.getDay()===6; /* T7 chỉ làm online buổi sáng */
+      const from=Math.max(a,new Date(d.getFullYear(),d.getMonth(),d.getDate(),8,0)), to=Math.min(b,new Date(d.getFullYear(),d.getMonth(),d.getDate(),sat?12:17,sat?0:30));
+      if(to>from) total+=(to-from)/36e5;
+    }
+    return total;
+  };
+  for(const q of quotes){
+    q.nccCount=ncc[nccKey(q)].size;
+    const a=ptime(q.mkt), b=ptime(q.updated);
+    q.hours = a&&b&&b>=a&&diff(b,a)<=30 ? workHours(a,b) : null;
+  }
+  const off=(calc,real)=>calc&&real&&Math.abs(calc-real)/real>0.01&&Math.abs(calc/1000-real)/real>0.01;
+  for(const g of goods){
+    if(g.team==='Apex One'||!/¥/.test(g.foreignText||'')) continue;
+    const c=num(g.foreignText)*num(g.rate);
+    if(off(c,g.amount)){ g.mismatch=`Tiền hàng ghi ${fn(g.amount)} đ nhưng ¥ × tỷ giá = ${fn(c)} đ`; W(g.team,'Lệch số tiền',g,g.mismatch); }
+  }
+  for(const s of ships){
+    if(s.team==='Apex One'||/zł/.test(s.charge||'')) continue;
+    const c=num(s.charge)*num(s.rate);
+    if(off(c,s.amount)){ s.mismatch=`Phí vận chuyển ghi ${fn(s.amount)} đ nhưng cước × tỷ giá = ${fn(c)} đ`; W(s.team,'Lệch số tiền',s,s.mismatch); }
+  }
+  const dupSeen=new Map();
+  for(const p of [...goods,...ships]){
+    if(!p.amount||!p.tracking||!p.sku) continue;
+    const k=[p.team,p.kind,skuKey(p.sku),p.tracking,p.amount].join('|');
+    if(dupSeen.has(k)){ p.dup=`Nghi nhập trùng với dòng ${dupSeen.get(k)} (cùng mã SP, tracking, số tiền)`; W(p.team,'Nghi nhập trùng',p,p.dup); }
+    else dupSeen.set(k,p._row);
+  }
+
+  const bySku={};
+  [...lots].filter(l=>l.state!=='Chưa mua'&&l.unitLanded).sort((a,b)=>(a.order||0)-(b.order||0)||a._row-b._row).forEach(l=>{
+    const k=l.team+'|'+skuKey(l.sku), prev=bySku[k];
+    if(prev){
+      l.prev=prev; prev.next=l;
+      l.vsPrev=(l.unitLanded/prev.unitLanded-1)*100;
+      prev.vsNext=l.vsPrev;
+    }
+    if(skuKey(l.sku)) bySku[k]=l;
+  });
+  const payments=[...goods,...ships.filter(s=>s.amount || (!s.head && s.sku && s.paid!=='Chưa ghi'))];
+  const seen=new Set();
+  const uniqueWarns=warns.filter(w=>{ const k=[w.team,w.type,w.sku,w.msg].join('|'); return !seen.has(k)&&seen.add(k); });
+
+  /* Chỉ quản lý đơn từ 20/10/2026 (ngày tôi nhận việc); đơn cũ hơn do nhân viên khác phụ trách.
+     Lịch sử giá (lô trước, giá báo) vẫn lấy từ toàn bộ dữ liệu. Dòng trống ngày thì lấy ngày của dòng liền trên trong cùng tab. */
+  const START=new Date(2026,9,20);
+  const dateOf=x=>x.orderReal||x.proposedDate||x.order||x.date||null;
+  const tabDates={};
+  for(const x of [...lots,...goods,...ships,...quotes]){ const d=dateOf(x); if(d&&x._key&&x._row!=null)(tabDates[x._key]||=[]).push([x._row,d]); }
+  for(const k in tabDates) tabDates[k].sort((a,b)=>a[0]-b[0]);
+  const rowDate=(key,row)=>{ let d=null; for(const [r,v] of tabDates[key]||[]){ if(r>row) break; d=v; } return d; };
+  const mineNow=x=>{ const d=dateOf(x)||rowDate(x._key??x.key,x._row??x.row); return !d||d>=START; };
+  return {allLots:lots,lots:lots.filter(mineNow),quotes:quotes.filter(mineNow),payments:payments.filter(mineNow),warns:uniqueWarns.filter(mineNow),missing};
+}
+
+/* ================= GIAO DIỆN ================= */
+const VIEWS={
+  todo:['Việc cần làm','Những việc cần xử lý ngay, tự rút ra từ sheet: hối vận chuyển, đặt hàng, check giá, cập nhật trạng thái, chi phí và công nợ.'],
+  kpi:['KPI của tôi','Hiệu suất theo tiêu chí KPI nhóm A, chọn tuần hoặc tháng để gửi sếp.'],
+  week:['Báo cáo tuần','Tổng hợp tiến độ để gửi sếp và từng team: check giá, mua hàng, hàng về, dự kiến về, trễ và thanh toán.'],
+  quote:['Check giá','Yêu cầu của MKT, nguồn hàng (1688, c Ngọc ở Ba Lan, nguồn khác) và giá vốn/sản phẩm đã báo.'],
+  calc:['Tính giá vốn ước tính','Nhập giá nguồn, số lượng và cân nặng ước tính để biết ngay giá vốn về kho đích theo từng đơn vị vận chuyển, không cần chờ NCC báo kiện.'],
+  follow:['Follow mua hàng','Từng lô: ngày mua, ngày nhà máy gửi, ngày gửi bay, dự kiến và thực tế về kho, độ trễ.'],
+  price:['Chênh lệch giá','Giá mua so với lúc báo giá và so với lô trước của cùng mã SP. Đỏ = tăng, xanh = giảm.'],
+  pay:['Thanh toán','Tiền hàng và tiền vận chuyển, trả qua đơn vị nào, đã thanh toán chưa.'],
+  warn:['Cảnh báo dữ liệu','Những chỗ trên sheet thiếu hoặc bất thường, nên sửa trước khi gửi báo cáo.']
+};
+const store = { get:k=>{try{return localStorage.getItem(k)}catch{return null}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}} };
+let DATA=null, view=store.get('view')||'week', team=store.get('team')||'Tất cả team';
+if(!VIEWS[view]) view='week';
+
+/* ================= TÍNH GIÁ VỐN ƯỚC TÍNH ================= */
+const RATE_VER=4;
+const CTRY={UAE:'UAE',KSA:'KSA',TBN:'Tây Ban Nha (TBN)'};
+const divOf=c=>/naza/i.test(c)?(parseFloat(C.divNaza)||6000):(parseFloat(C.div)||5000);
+const CATS={normal:'Hàng thường',soap:'Xà phòng',cosmetic:'Mỹ phẩm / chăm sóc da',food:'Thực phẩm',medicine:'Thuốc',capsule:'Viên nang / TPCN dạng viên',battery:'Hàng có pin',sensitive:'Hàng nhạy cảm','*':'Mọi nhóm'};
+/* [Đơn vị, Nước, Nhóm hàng, Từ kg (cũng là mức tối thiểu), Giá/kg, Tiền tệ, Phí giao/kg, Phí/kiện, Thời gian, Ghi chú] */
+const DEFAULT_RATES=[
+ ['Floria','UAE','normal',0,36,'CNY',0,0,'','Cập nhật 21/12'],
+ ['Floria','UAE','cosmetic',0,56,'CNY',0,0,'','Cập nhật 21/12'],
+ ['Floria','UAE','medicine',0,61,'CNY',0,0,'','Cập nhật 21/12'],
+ ['Floria','KSA','soap',0,84,'CNY',5,0,'10–12 ngày','Floria báo (cập nhật 15/12): xà phòng 84 + 5 ¥/kg'],
+ ['Floria','KSA','cosmetic',0,96,'CNY',5,0,'10–12 ngày','Floria báo (cập nhật 15/12): mỹ phẩm 96 + 5 ¥/kg'],
+ ['Floria','KSA','food',0,106,'CNY',5,0,'10–12 ngày','Floria báo (cập nhật 15/12): thực phẩm 106 + 5 ¥/kg'],
+ ['Floria','KSA','normal',0,106,'CNY',5,0,'10–12 ngày','GIẢ ĐỊNH hàng thường tính như thực phẩm (Floria chưa báo riêng)'],
+ ['Floria','KSA','medicine',0,119,'CNY',5,0,'10–12 ngày','Floria báo (cập nhật 15/12): thuốc 119 + 5 ¥/kg'],
+ ['Floria','KSA','capsule',0,141,'CNY',5,0,'10–12 ngày','Floria báo (cập nhật 15/12): viên nang 141 + 5 ¥/kg'],
+ ['Xander (Kun Express)','UAE','*',50,70,'CNY',0,0,'7–10 ngày','Tối thiểu 50kg, chưa gồm thuế, đã gồm giao tận nơi'],
+ ['Xander (Kun Express)','KSA','*',100,140,'CNY',0,0,'10–15 ngày','Tối thiểu 100kg, chưa gồm thuế, đã gồm giao tận nơi'],
+ ['Chris','UAE','*',16,68,'CNY',0,0,'lâu','Báo giá cho hóa chất/mỹ phẩm/nhạy cảm, tối thiểu 16kg'],
+ ['Chris','UAE','*',50,65,'CNY',0,0,'lâu',''],
+ ['Chris','UAE','*',100,64,'CNY',0,0,'lâu',''],
+ ['Chris','KSA','*',20,90,'CNY',0,35,'lâu','Tối thiểu 20kg, +35 ¥/kiện'],
+ ['Chris','KSA','*',50,88,'CNY',0,35,'lâu','+35 ¥/kiện'],
+ ['Chris','KSA','*',100,87,'CNY',0,0,'lâu','Không phí kiện'],
+ ['Naza','UAE','normal',50,8.08,'USD',0,0,'10 ngày','Giá Dubai từ 50kg'],
+ ['Naza','UAE','cosmetic',50,8.08,'USD',0,0,'10 ngày','GIẢ ĐỊNH tính như hàng thường'],
+ ['Naza','UAE','medicine',50,8.08,'USD',0,0,'10 ngày','GIẢ ĐỊNH tính như hàng thường'],
+ ['Naza','UAE','battery',50,9.16,'USD',0,0,'10 ngày','Giá Dubai từ 50kg'],
+ ['Naza','UAE','sensitive',50,9.16,'USD',0,0,'10 ngày','GIẢ ĐỊNH tính như hàng có pin'],
+ ['Naza','KSA','normal',50,9.52,'USD',0,0,'15–20 ngày','Giá Saudi từ 50kg'],
+ ['Naza','KSA','cosmetic',50,9.52,'USD',0,0,'15–20 ngày','GIẢ ĐỊNH tính như hàng thường'],
+ ['Naza','KSA','medicine',50,9.52,'USD',0,0,'15–20 ngày','GIẢ ĐỊNH tính như hàng thường'],
+ ['Naza','KSA','battery',50,10.52,'USD',0,0,'15–20 ngày','Giá Saudi từ 50kg'],
+ ['Naza','KSA','sensitive',50,10.52,'USD',0,0,'15–20 ngày','GIẢ ĐỊNH tính như hàng có pin'],
+ ['Naza','UAE','soap',50,8.08,'USD',0,0,'10 ngày','GIẢ ĐỊNH tính như hàng thường'],
+ ['Naza','UAE','food',50,8.08,'USD',0,0,'10 ngày','GIẢ ĐỊNH tính như hàng thường'],
+ ['Naza','UAE','capsule',50,8.08,'USD',0,0,'10 ngày','GIẢ ĐỊNH tính như hàng thường'],
+ ['Naza','KSA','soap',50,9.52,'USD',0,0,'15–20 ngày','GIẢ ĐỊNH tính như hàng thường'],
+ ['Naza','KSA','food',50,9.52,'USD',0,0,'15–20 ngày','GIẢ ĐỊNH tính như hàng thường'],
+ ['Naza','KSA','capsule',50,9.52,'USD',0,0,'15–20 ngày','GIẢ ĐỊNH tính như hàng thường'],
+ ['Báo giá Team X','TBN','*',0,13.68,'USD',0,0,'','Theo cột Phí vận chuyển ở sheet báo giá Team X (có lúc 9,78–12,69 tùy cân); tỷ giá $ ≈ 26.500']
+];
+let RATES=null;
+try{ const s=JSON.parse(store.get('rates')||'null'); if(s&&s.v===RATE_VER) RATES=s.rows; }catch{}
+RATES ||= DEFAULT_RATES.map(r=>[...r]);
+const saveRates=()=>store.set('rates',JSON.stringify({v:RATE_VER,rows:RATES}));
+let C={sku:'',country:'UAE',cat:'cosmetic',price:'',qty:'',kgpc:'',buf:10,ctns:'',ctnKg:'',L:'',W:'',H:'',div:5000,divNaza:6000,uL:'',uW:'',uH:'',cL:60,cW:43,cH:50,maxKg:25,eff:80,dom:0,other:0,cny:3935,usd:26500};
+try{ Object.assign(C,JSON.parse(store.get('calc')||'{}')); }catch{}
+let HIST_NOTE='';
+
+function estimate(){
+  const n=k=>parseFloat(String(C[k]).replace(',','.'))||0;
+  const qty=n('qty'), price=n('price');
+  if(!qty) return {err:'Nhập số lượng để bắt đầu tính.'};
+  const buf=1+n('buf')/100;
+  const actual = n('ctnKg')&&n('ctns') ? n('ctnKg')*n('ctns') : qty*n('kgpc')*buf;
+  /* Chưa có thông tin kiện từ NCC: ước số sp/kiện từ kích thước 1 sp và kiện chuẩn */
+  let ctns=n('ctns'), cartonCm3=0, est=null;
+  if(n('L')&&n('W')&&n('H')&&ctns) cartonCm3=ctns*n('L')*n('W')*n('H');
+  else if(!ctns && n('uL')&&n('uW')&&n('uH')){
+    const cvol=n('cL')*n('cW')*n('cH'), uvol=n('uL')*n('uW')*n('uH');
+    const byVol=Math.floor(cvol*(n('eff')||80)/100/uvol);
+    const byKg=n('kgpc')?Math.floor(n('maxKg')/(n('kgpc')*buf)):Infinity;
+    const pcs=Math.max(1,Math.min(byVol,byKg));
+    ctns=Math.ceil(qty/pcs); cartonCm3=(qty/pcs)*cvol;
+    est={pcs,byVol,byKg,kgCtn:pcs*n('kgpc')*buf};
+  }
+  if(!actual) return {err:'Nhập cân nặng: kg/sản phẩm, hoặc số kiện × kg/kiện.'};
+  const charge=Math.max(actual,cartonCm3/5000);
+  const ctnsEst=!ctns; if(!ctns) ctns=Math.max(1,Math.ceil(charge/25));
+  const goodsVnd=(price*qty+n('dom'))*n('cny');
+  const rows=[];
+  for(const carrier of uniq(RATES.map(r=>r[0]).filter(Boolean))){
+    const rs=RATES.filter(r=>r[0]===carrier&&r[1]===C.country&&(r[2]===C.cat||r[2]==='*')).sort((a,b)=>a[3]-b[3]);
+    if(!rs.length){ rows.push({carrier,none:true}); continue; }
+    const chargeC=Math.max(actual,cartonCm3/divOf(carrier));
+    const min=+rs[0][3]||0, bill=Math.max(chargeC,min);
+    const r=[...rs].reverse().find(x=>(+x[3]||0)<=bill)||rs[0];
+    const fx=r[5]==='USD'?n('usd'):n('cny');
+    const freight=(bill*((+r[4]||0)+(+r[6]||0))+ctns*(+r[7]||0))*fx;
+    const total=goodsVnd+freight+n('other');
+    rows.push({carrier,rate:`${r[4]} ${r[5]==='USD'?'USD':'¥'}/kg`+(+r[6]?` + ${r[6]}/kg giao`:'')+(+r[7]?` + ${r[7]}/kiện`:''),
+      div:divOf(carrier),volKg:cartonCm3/divOf(carrier),bill,raised:bill>chargeC+0.01,min,freight,total,unit:total/qty,unitFreight:freight/qty,days:r[8],note:r[9]});
+  }
+  rows.sort((a,b)=>(a.none?1:0)-(b.none?1:0)||(a.unit||0)-(b.unit||0));
+  return {qty,actual,vol:cartonCm3/5000,charge,ctns,ctnsEst,est,goodsVnd,unitGoods:goodsVnd/qty,rows};
+}function calcHtml(){
+  const e=estimate();
+  if(e.err) return `<div class="empty">${e.err}</div>`;
+  const best=e.rows.find(r=>!r.none);
+  const hist=C.sku&&DATA?DATA.allLots.filter(l=>skuKey(l.sku)===skuKey(C.sku)&&l.unitLanded).sort((a,b)=>(b.order||0)-(a.order||0)).slice(0,4):[];
+  return `<div class="kpis">
+    ${kpi('Giá hàng/sp',fn(e.unitGoods),'đ',`tổng hàng ${fm(e.goodsVnd)}`)}
+    ${kpi('Cân nặng tính phí',fn(e.charge,1),'kg',`thực ${fn(e.actual,1)} · thể tích ${e.vol?fn(e.vol,1):'chưa nhập kích thước'}`)}
+    ${best?kpi('Rẻ nhất',fn(best.unit),'đ/sp',`${esc(best.carrier)} · vận chuyển ${fn(best.unitFreight)} đ/sp`,'g'):''}
+  </div>
+  ${h3(1,'Giá vốn về kho đích theo từng đơn vị','= (giá hàng + vận chuyển nội địa) × tỷ giá + cước ÷ số lượng. Dòng rẻ nhất được tô xanh.')}
+  ${tbl([['Đơn vị',r=>`<b>${esc(r.carrier)}</b>`,''],['Giá áp dụng',r=>r.none?'<span class="mut">chưa có giá cho nhóm hàng/nước này</span>':esc(r.rate),''],
+    ['KG tính phí',r=>r.none?'–':fn(r.bill,1)+(r.raised?` <span class="tag a" title="Bị nâng lên mức tối thiểu ${r.min}kg">tối thiểu ${r.min}kg</span>`:''),'n'],
+    ['Cước (đ)',r=>r.none?'–':fn(r.freight),'n'],['Vận chuyển/sp (đ)',r=>r.none?'–':fn(r.unitFreight),'n'],
+    ['Giá vốn/sp (đ)',r=>r.none?'–':`<b class="${r===best?'down':''}">${fn(r.unit)}</b>`,'n'],['Thời gian',r=>esc(r.days||''),'nw'],['Ghi chú',r=>esc(r.note||''),'']],e.rows)}
+  ${e.est?`<p class="mut" style="margin-top:6px">Ước tính kiện: khoảng <b>${e.est.pcs} sp/kiện</b> (theo thể tích ${e.est.byVol}, theo cân ${e.est.byKg===Infinity?'–':e.est.byKg}) → ${e.ctns} kiện, ~${fn(e.est.kgCtn,1)} kg/kiện. Cần NCC xác nhận lại khi có.</p>`:(e.ctnsEst?'<p class="mut" style="margin-top:6px">Chưa nhập số kiện: phí theo kiện (Chris KSA) đang tính ước '+e.ctns+' kiện (25kg/kiện).</p>':'')}
+  ${hist.length?h3(2,'Giá thực tế các lô trước của mã này','để đối chiếu với giá ước tính')+tbl([['Lô',l=>`${fd(l.order)} · ${l.team}`,'nw'],['Thị trường',l=>esc(l.country),''],['SL',l=>fn(l.qty),'n'],['Đơn vị VC',l=>esc(l.carrier||'–'),''],
+    ['KG/sp',l=>l.ship?.kg&&l.qty?fn(l.ship.kg/l.qty,3):'–','n'],['Giá vốn/sp (đ)',l=>`<b>${fn(l.unitLanded)}</b>`,'n']],hist):''}`;
+}
+function updateCalc(){ const el=document.getElementById('calcOut'); if(el) el.innerHTML=calcHtml(); }
+function fillFromHistory(){
+  const k=skuKey(C.sku);
+  const ls=DATA.allLots.filter(l=>skuKey(l.sku)===k&&l.ship?.kg&&l.qty).sort((a,b)=>(b.order||0)-(a.order||0));
+  if(!ls.length){ HIST_NOTE='Chưa có lô nào của mã này có cân nặng trong file chi phí.'; return; }
+  const l=ls[0];
+  C.kgpc=+(l.ship.kg/l.qty).toFixed(4); C.buf=0;
+  if(l.priceN&&l.priceN<1000&&!/zł|€|\$|đ|₫/.test(l.price||'')) C.price=l.priceN;
+  if(['UAE','KSA'].includes(l.country)) C.country=l.country; else if(l.country==='Tây Ban Nha') C.country='TBN';
+  HIST_NOTE=`Đã lấy từ lô ${fd(l.order)} (${l.carrier||'?'}): ${C.kgpc} kg/sp đã tính phí${C.price?`, giá ${C.price} ¥`:''}. Sửa lại nếu NCC mới khác.`;
+  store.set('calc',JSON.stringify(C));
+}
+const opt=(o,cur)=>Object.entries(o).map(([v,l])=>`<option value="${v}" ${String(cur)===v?'selected':''}>${l}</option>`).join('');
+const cin=(k,label,ph='',w=110,step='any')=>`<label>${label}<input type="number" min="0" step="${step}" data-c="${k}" value="${esc(C[k])}" placeholder="${ph}" style="width:${w}px"></label>`;
+function calcForm(){
+  const skus=uniq(DATA.allLots.map(l=>skuKey(l.sku)));
+  return `<datalist id="skus">${skus.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+  <div class="bar" style="align-items:flex-end">
+    <label>Mã SP (để lấy dữ liệu lô trước)<input data-c="sku" list="skus" value="${esc(C.sku)}" placeholder="vd KSAZEN8016" style="width:170px"></label>
+    <button class="btn" id="fillHist">Lấy cân nặng &amp; giá từ lô trước</button>
+    <span class="mut">${esc(HIST_NOTE)}</span>
+  </div>
+  <div class="bar" style="align-items:flex-end">
+    <label>Nước đến<select data-c="country">${opt(CTRY,C.country)}</select></label>
+    <label>Nhóm hàng<select data-c="cat">${opt(Object.fromEntries(Object.entries(CATS).filter(([k])=>k!=='*')),C.cat)}</select></label>
+    ${cin('price','Giá nguồn (¥/sp)','3.5',100)}${cin('qty','Số lượng (sp)','500',100)}${cin('dom','Ship nội địa TQ (¥, cả đơn)','0',130)}${cin('other','Phí khác (đ)','0',100)}
+  </div>
+  <div class="bar" style="align-items:flex-end">
+    ${cin('kgpc','Cân nặng ước tính (kg/sp)','0.15',110)}${cin('buf','Dự phòng đóng gói (%)','10',90)}
+    <span class="mut">khi NCC đã báo kiện:</span>
+    ${cin('ctns','Số kiện','2',70)}${cin('ctnKg','kg/kiện (thực)','20',90)}${cin('L','Dài (cm)','',70)}${cin('W','Rộng (cm)','',70)}${cin('H','Cao (cm)','',70)}
+  </div>
+  <div class="bar" style="align-items:flex-end">
+    <span class="mut">chưa có thông tin kiện, ước theo kích thước 1 sp:</span>
+    ${cin('uL','SP dài (cm)','',80)}${cin('uW','SP rộng','',70)}${cin('uH','SP cao','',70)}${cin('cL','Kiện chuẩn dài','',90)}${cin('cW','rộng','',60)}${cin('cH','cao','',60)}${cin('maxKg','Tối đa kg/kiện','',90)}${cin('eff','Hiệu suất xếp (%)','',90)}
+  </div>
+  <div class="bar" style="align-items:flex-end">${cin('cny','Tỷ giá ¥ → đ','3935',90)}${cin('usd','Tỷ giá $ → đ','26500',90)}</div>`;
+}
+function ratesTable(){
+  const inp=(i,j,w,t='text')=>`<input type="${t}" ${t==='number'?'step="any"':''} data-r="${i}.${j}" value="${esc(RATES[i][j])}" style="width:${w}px">`;
+  const sel=(i,j,o)=>`<select data-r="${i}.${j}">${opt(o,RATES[i][j])}</select>`;
+  return `<details class="noprint" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;color:var(--navy)">Bảng giá vận chuyển đang dùng (bấm để xem / sửa khi đơn vị đổi giá)</summary>
+  <p class="mut" style="margin:6px 0">Dòng ghi "GIẢ ĐỊNH" là mình tự suy ra từ bảng giá bạn gửi, bạn kiểm tra lại. "Từ kg" cũng là mức tối thiểu của đơn vị đó. Thay đổi được lưu trên trình duyệt này.</p>
+  <div class="scroll"><table><thead><tr>${['Đơn vị','Nước','Nhóm hàng','Từ kg','Giá/kg','Tiền tệ','Phí giao/kg','Phí/kiện','Thời gian','Ghi chú',''].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>
+  ${RATES.map((r,i)=>`<tr><td>${inp(i,0,150)}</td><td>${sel(i,1,CTRY)}</td><td>${sel(i,2,CATS)}</td><td>${inp(i,3,60,'number')}</td><td>${inp(i,4,70,'number')}</td><td>${sel(i,5,{CNY:'¥ CNY',USD:'$ USD'})}</td><td>${inp(i,6,60,'number')}</td><td>${inp(i,7,60,'number')}</td><td>${inp(i,8,90)}</td><td>${inp(i,9,260)}</td><td><button class="btn" data-del="${i}">Xóa</button></td></tr>`).join('')}
+  </tbody></table></div>
+  <div style="margin-top:6px"><button class="btn" id="addRate">Thêm dòng giá</button> <button class="btn" id="resetRates">Khôi phục bảng giá gốc</button></div></details>`;
+}
+
+const F={period:'thisWeek',from:'',to:'',country:'',status:'',unit:'',paid:'',kind:'',flag:'',q:''};
+
+function range(p){
+  const t=today(), mon=addDays(t,-((t.getDay()+6)%7)), y=t.getFullYear(), m=t.getMonth();
+  const R=(a,b,label,na,nb,nl)=>({a,b,label,next:[na,nb],nextLabel:nl});
+  switch(p){
+    case 'thisWeek': return R(mon,addDays(mon,6),'Tuần này',addDays(mon,7),addDays(mon,13),'tuần tới');
+    case 'lastWeek': return R(addDays(mon,-7),addDays(mon,-1),'Tuần trước',mon,addDays(mon,6),'tuần này');
+    case 'thisMonth': return R(new Date(y,m,1),new Date(y,m+1,0),'Tháng này',new Date(y,m+1,1),new Date(y,m+2,0),'tháng tới');
+    case 'lastMonth': return R(new Date(y,m-1,1),new Date(y,m,0),'Tháng trước',new Date(y,m,1),new Date(y,m+1,0),'tháng này');
+    case 'custom': {
+      const a=F.from?new Date(F.from+'T00:00'):new Date(2000,0,1), b=F.to?new Date(F.to+'T00:00'):t;
+      return R(a,b,'Khoảng chọn',addDays(b,1),addDays(b,7),'7 ngày sau đó');
+    }
+    default: return R(new Date(2000,0,1),new Date(2100,0,1),'Tất cả thời gian',mon,addDays(mon,13),'2 tuần tới');
+  }
+}
+const within=(d,a,b)=>d&&d>=a&&d<=b;
+const byTeam=x=>team==='Tất cả team'||x.team===team;
+const byQ=x=>!F.q||norm([x.sku,x.name,x.tracking,x.carrier,x.unit,x.msg,x.source].join(' ')).includes(norm(F.q));
+const common=x=>byTeam(x)&&byQ(x)&&(!F.country||x.country===F.country);
+
+const stateTag=l=>{
+  if(l.late) return `<span class="tag r">Trễ ${l.delay} ngày</span><br><span class="mut">${esc(l.state)}</span>`;
+  const c={'Đã về kho':'g','Đang vận chuyển':'b','Đã mua':'a','Chưa mua':''}[l.state];
+  return `<span class="tag ${c}">${l.state}</span>`;
+};
+const paidTag=p=>p?`<span class="tag ${p==='Đã TT'?'g':p==='Chưa TT'?'r':''}">${p}</span>`:'–';
+const pct=v=>v==null?'–':`<span class="${v>0.5?'up':v<-0.5?'down':''}">${v>0?'+':''}${fn(v,1)}%</span>`;
+const delayCell=l=>l.delay==null?'–':l.delay>0?`<span class="up">+${l.delay}</span>`:`<span class="down">${l.delay}</span>`;
+const src=x=>x._key?`<a href="${sheetUrl(x._key)}&range=A${x._row||1}" target="_blank" rel="noopener" title="Mở dòng ${x._row||''} trên sheet">↗</a>`:'';
+const prod=x=>`<b>${esc(x.sku)||'<span class="mut">chưa có mã</span>'}</b> ${src(x)}<br>${esc(x.name)||'<span class="mut">(xem hình trên sheet)</span>'}`;
+
+let EXPORT=[];
+/* cols: [tiêu đề, hàm html, class, hàm giá trị xuất Excel] */
+function tbl(cols,rows,name,total){
+  if(name) EXPORT.push({name,cols,rows});
+  if(!rows.length) return '<div class="empty">Không có dữ liệu phù hợp bộ lọc.</div>';
+  return `<div class="scroll"><table><thead><tr>${cols.map(c=>`<th class="${c[2]||''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r=>`<tr>${cols.map(c=>`<td class="${c[2]||''}">${c[1](r)}</td>`).join('')}</tr>`).join('')}${
+    total?`<tr class="total">${total.map((v,i)=>`<td class="${cols[i][2]||''}">${v}</td>`).join('')}</tr>`:''}</tbody></table></div>`;
+}
+const kpi=(label,val,unit,sub,cls='')=>`<div class="kpi ${cls}">${label}<br><b>${val}</b>${unit}<div>${sub}</div></div>`;
+const h3=(i,t,s='')=>`<h3><i>${i}</i>${t} <small>${s}</small></h3>`;
+
+const unitCell=l=>l.unitLanded?`<b>${fn(l.unitLanded)}</b>`:(l.state==='Chưa mua'?'–':l.unitTemp?`<span class="mut">tạm tính ${fn(l.unitTemp)}</span><br><span class="tag a" title="Nhập mã tracking để chốt giá final">${l.landedState}</span>`:`<span class="tag a" title="Điền trong file Chi phí mua hàng">${l.landedState}</span>`);
+/* Nguyên nhân trễ: ưu tiên cột trên sheet, rồi ô ghi trong báo cáo (lưu trên trình duyệt này), rồi gợi ý từ ghi chú */
+let WHY={};
+try{ WHY=JSON.parse(store.get('why')||'{}'); }catch{}
+const needsWhy=l=>l.state==='Chưa mua'||l.delay>0;
+const whyKey=l=>[l.team,skuKey(l.sku)||norm(l.name),l.qty,fd(l.proposedDate||l.order),l.tracking||''].join('|');
+function whySheet(l){ return l.why||l.ship?.why||l.buyRow?.why||''; }
+function whyText(l){
+  if(!needsWhy(l)) return '';
+  const typed=whySheet(l)||WHY[whyKey(l)];
+  if(typed) return typed;
+  if(l.state==='Chưa mua') return 'Chưa mua';
+  return [l.ship?.eta,l.ship?.note].find(s=>s&&/van de|delay|tre |hai quan|san bay|ket |cho /.test(norm(s)+' '))||'';
+}
+function whyCell(l){
+  if(!needsWhy(l)) return '–';
+  const sheet=whySheet(l);
+  if(sheet) return esc(sheet);
+  return `<input data-why="${esc(whyKey(l))}" value="${esc(whyText(l))}" placeholder="Ghi nguyên nhân…" style="width:200px">`;
+}
+const whyCol=['Nguyên nhân trễ',whyCell,'',whyText];
+const lotCols=[
+  ['Team',l=>l.team,'nw',l=>l.team],
+  ['Sản phẩm',prod,'',l=>`${l.sku} ${l.name}`],
+  ['Thị trường',l=>`<span class="tag">${esc(l.country)}</span>`,'',l=>l.country],
+  ['SL',l=>fn(l.qty),'n',l=>l.qty],
+  ['Ngày mua',l=>fd(l.order)+(l.orderIsProposed?'<br><span class="mut">ngày đề xuất</span>':''),'nw',l=>fd(l.order)],
+  ['NM gửi (TQ)',l=>fd(l.factory),'nw',l=>fd(l.factory)],
+  ['Gửi bay / VC',l=>fd(l.airShip),'nw',l=>fd(l.airShip)],
+  ['Dự kiến về',l=>fd(l.eta),'nw',l=>fd(l.eta)],
+  ['Thực tế về',l=>fd(l.actual),'nw',l=>fd(l.actual)],
+  ['Trễ (ngày)',delayCell,'n',l=>l.delay],
+  ['Vận chuyển',l=>esc(l.carrier||'–')+(l.tracking?`<br><span class="mut">${esc(l.tracking)}</span>`:''),'',l=>`${l.carrier} ${l.tracking||''}`],
+  ['Trạng thái',stateTag,'',l=>l.late?`Trễ ${l.delay} ngày`:l.state],
+  ['TT hàng',l=>paidTag(l.goodsPaid),'',l=>l.goodsPaid],
+  ['TT vận chuyển',l=>paidTag(l.shipPaid),'',l=>l.shipPaid],
+  ['Đơn giá về kho đích (đ)',unitCell,'n',l=>l.unitLanded&&Math.round(l.unitLanded)],
+  ['± so lô trước',l=>pct(l.vsPrev),'n',l=>l.vsPrev?.toFixed(1)],
+  ['± so báo giá',l=>pct(l.vsQuote),'n',l=>l.vsQuote?.toFixed(1)],
+  ['Ngày đề xuất',l=>fd(l.proposedDate),'nw',l=>fd(l.proposedDate)],
+  ['Số ngày đặt',l=>l.orderDays==null?'–':l.orderDays>ORDER_TARGET?`<span class="up">${l.orderDays}</span>`:l.orderDays,'n',l=>l.orderDays],
+  ['SL nhận',l=>l.short?`<span class="up">${l.qtyState}</span>`:l.qtyState,'nw',l=>l.qtyState]
+];
+/* SL nhận được (từ cột "Note nhập kho" ở file Mua hàng Zen 8 / Team X): Đủ, Thiếu N hoặc để trống nếu chưa ghi */
+const recvText=l=>{
+  if(l.state!=='Đã về kho') return '';
+  if(l.short) return `Thiếu ${fn(l.short)} (nhận ${fn(Math.max(0,l.qty-l.short))}/${fn(l.qty)})`;
+  if(l.qtyState==='Đủ') return `Đủ (${fn(l.qty)}/${fn(l.qty)})`;
+  return '';
+};
+const recvCol=['SL nhận được',l=>{
+  const s=recvText(l);
+  const note=l.inNote?`<br><span class="mut">${esc(l.inNote)}</span>`:'';
+  return s ? (l.short?`<span class="up"><b>${s}</b></span>`:`<span class="down">${s}</span>`)+note : `<span class="mut">Chưa ghi</span>${note}`;
+},'',l=>recvText(l)||'Chưa ghi'];
+/* Note của tôi: cột "Purchasing" (và "Lý do", "Note") trong file Mua hàng */
+const noteText=l=>[...new Set([l.remark,l.why,l.note].map(s=>String(s||'').trim()).filter(Boolean))].join(' · ');
+const noteCol=['Note / lý do',l=>esc(noteText(l))||'–','',noteText];
+const arrivedCols=[...[0,1,2,3,4,7,8,9,10].map(i=>lotCols[i]),recvCol,lotCols[14],lotCols[16],lotCols[15],noteCol];
+const notBoughtCols=[lotCols[0],lotCols[1],lotCols[2],lotCols[3],['Ngày đề xuất',l=>fd(l.proposedDate),'nw',l=>fd(l.proposedDate)],['Chờ (ngày làm việc)',l=>l.proposedDate?workDiff(today(),l.proposedDate):'–','n',l=>l.proposedDate?workDiff(today(),l.proposedDate):''],noteCol];
+const shortCols=[lotCols[0],lotCols[1],lotCols[2],lotCols[3],lotCols[4],lotCols[7],lotCols[8],lotCols[9],lotCols[10],lotCols[11],whyCol];
+lotCols.splice(12,0,whyCol);
+const newest=(a,b)=>(b.order||0)-(a.order||0);
+const KPI_FLAGS={
+  'Rẻ hơn ≥5%':l=>l.vsPrev!=null&&l.vsPrev<=-5,
+  'Đặt hàng quá hạn':l=>l.orderDays>ORDER_TARGET||(l.state==='Chưa mua'&&l.proposedDate&&workDiff(today(),l.proposedDate)>ORDER_TARGET),
+  'Giao trễ':l=>l.delay>0,
+  'Thiếu số lượng':l=>l.short>0,
+  'Cần cập nhật':l=>staleReasons(l).length>0
+};
+
+function weekData(teamName){
+  const r=range(F.period);
+  const mine=x=>x.team===teamName||teamName==='Tất cả team';
+  const L=DATA.lots.filter(x=>mine(x)&&byQ(x)&&(!F.country||x.country===F.country));
+  const Q=DATA.quotes.filter(x=>mine(x)&&byQ(x)&&(!F.country||x.country===F.country));
+  const P=DATA.payments.filter(x=>mine(x)&&byQ(x)&&(!F.country||x.country===F.country));
+  const bought=L.filter(l=>l.state!=='Chưa mua'&&within(l.order,r.a,r.b)).sort(newest);
+  const arrived=L.filter(l=>within(l.actual,r.a,r.b)).sort((a,b)=>b.actual-a.actual);
+  const open=L.filter(l=>l.state!=='Đã về kho'&&l.state!=='Chưa mua');
+  const nextDue=open.filter(l=>within(l.eta,r.next[0],r.next[1])).sort((a,b)=>a.eta-b.eta);
+  const t=today(), monthDue=open.filter(l=>within(l.eta,t,new Date(t.getFullYear(),t.getMonth()+1,0)));
+  const restDue=open.filter(l=>within(l.eta,t,r.b)).sort((a,b)=>a.eta-b.eta);
+  const late=open.filter(l=>l.late).sort((a,b)=>b.delay-a.delay);
+  const notBought=L.filter(l=>l.state==='Chưa mua').sort((a,b)=>(b.proposedDate||0)-(a.proposedDate||0));
+  const quotes=Q.filter(q=>within(q.date,r.a,r.b));
+  const pending=Q.filter(q=>q.status==='Đang xử lý'||q.status==='Chưa xử lý');
+  const unmarked=Q.filter(q=>q.status==='Chưa ghi trạng thái');
+  const unpaid=P.filter(p=>p.paid==='Chưa TT');
+  return {r,L,notBought,bought,arrived,open,nextDue,monthDue,restDue,late,quotes,pending,unmarked,unpaid,
+    unpaidGoods:sum(unpaid.filter(p=>p.kind==='Tiền hàng'),p=>p.amount),
+    unpaidShip:sum(unpaid.filter(p=>p.kind==='Vận chuyển'),p=>p.amount)};
+}
+
+function summaryText(){
+  const w=weekData(team), r=w.r;
+  const line=l=>`  • ${team==='Tất cả team'?`[${l.team}] `:''}${l.sku} ${l.name} (${l.country}) – ${fn(l.qty)} sp`;
+  const list=(a,f)=>a.length?a.slice(0,15).map(f).join('\n')+(a.length>15?`\n  • … và ${a.length-15} lô nữa`:''):'  • Không có';
+  return [
+    `BÁO CÁO MUA HÀNG – ${team.toUpperCase()}`,
+    `${r.label}: ${fd(r.a)} – ${fd(r.b)} (số liệu lúc ${new Date().toLocaleString('vi-VN')})`,'',
+    `1) Check giá: ${w.quotes.length} yêu cầu có ngày trong kỳ, ${w.quotes.filter(q=>q.status==='Đã báo giá').length} đã báo giá. Tồn đọng chưa xong: ${w.pending.length}.`,'',
+    `2) Đã mua trong kỳ: ${w.bought.length} lô – ${fn(sum(w.bought,l=>l.qty))} sp – tiền hàng ${fm(sum(w.bought,l=>l.goodsVnd))}`,list(w.bought,line),'',
+    `3) Hàng đã về trong kỳ: ${w.arrived.length} lô – ${fn(sum(w.arrived,l=>l.qty))} sp`,list(w.arrived,l=>line(l)+`, về ${fd(l.actual)}${l.delay>0?` (trễ ${l.delay} ngày)`:''}, SL nhận: ${recvText(l)||'chưa ghi'}`),'',
+    `4) Dự kiến về ${r.nextLabel} (${fd(r.next[0])} – ${fd(r.next[1])}): ${w.nextDue.length} lô – ${fn(sum(w.nextDue,l=>l.qty))} sp`,list(w.nextDue,l=>line(l)+`, dự kiến ${fd(l.eta)}`),
+    `   Còn dự kiến về trong tháng này: ${w.monthDue.length} lô – ${fn(sum(w.monthDue,l=>l.qty))} sp`,'',
+    `5) Đang trễ so với dự kiến: ${w.late.length} lô`,list(w.late,l=>line(l)+`, trễ ${l.delay} ngày (dự kiến ${fd(l.eta)}). Nguyên nhân: ${whyText(l)||'chưa ghi'}`),'',
+    `6) Chưa thanh toán: tiền hàng ${fm(w.unpaidGoods)}, vận chuyển ${fm(w.unpaidShip)}`
+  ].join('\n');
+}
+
+const RENDER={
+  week(){
+    const w=weekData(team), r=w.r;
+    const names=team==='Tất cả team'?TEAMS:[team];
+    const rows=names.map(n=>({n,...weekData(n)}));
+    const count=(a)=>a.length?`${a.length} lô<br><span class="mut">${fn(sum(a,l=>l.qty))} sp</span>`:'–';
+    const weeks=[];
+    const t=today(), mon=addDays(t,-((t.getDay()+6)%7));
+    for(let i=-5;i<=2;i++){
+      const a=addDays(mon,i*7), b=addDays(a,6);
+      const bought=w.L.filter(l=>l.state!=='Chưa mua'&&within(l.order,a,b));
+      weeks.push({label:i===0?'Tuần này':i<0?`${-i} tuần trước`:`${i} tuần tới`,a,b,i,bought,
+        arrived:w.L.filter(l=>within(l.actual,a,b)),due:w.open.filter(l=>within(l.eta,a,b))});
+    }
+    return `
+    <div class="title"><h2>Báo cáo mua hàng – ${esc(team)}</h2><div>${r.label}: ${fd(r.a)} – ${fd(r.b)} · Số liệu lúc ${new Date().toLocaleString('vi-VN')}</div></div>
+    <div class="kpis">
+      ${kpi('Check giá trong kỳ',w.quotes.length,'yêu cầu',`${w.pending.length} đang/chưa xử lý · ${w.unmarked.length} chưa ghi trạng thái`)}
+      ${kpi('Đã mua trong kỳ',w.bought.length,'lô',`${fn(sum(w.bought,l=>l.qty))} sp · ${fm(sum(w.bought,l=>l.goodsVnd))} tiền hàng`)}
+      ${kpi('Hàng về trong kỳ',w.arrived.length,'lô',`${fn(sum(w.arrived,l=>l.qty))} sp`,'g')}
+      ${kpi(`Dự kiến về ${r.nextLabel}`,w.nextDue.length,'lô',`${fn(sum(w.nextDue,l=>l.qty))} sp · tháng này còn ${w.monthDue.length} lô`)}
+      ${kpi('Đang trễ',w.late.length,'lô',`${fn(sum(w.late,l=>l.qty))} sp quá ngày dự kiến`,w.late.length?'r':'')}
+      ${kpi('Chưa thanh toán',fm(w.unpaidGoods+w.unpaidShip),'đ',`hàng ${fm(w.unpaidGoods)} · VC ${fm(w.unpaidShip)}`,'r')}
+    </div>
+    ${h3(1,'Tiến độ theo team')}
+    ${tbl([['Team',x=>`<b>${x.n}</b>`,'nw',x=>x.n],
+      ['Check giá trong kỳ',x=>fn(x.quotes.length),'n',x=>x.quotes.length],
+      ['Check giá chưa xong',x=>fn(x.pending.length),'n',x=>x.pending.length],
+      ['Đã mua',x=>count(x.bought),'n',x=>x.bought.length],
+      ['Đã về',x=>count(x.arrived),'n',x=>x.arrived.length],
+      [`Dự kiến ${r.nextLabel}`,x=>count(x.nextDue),'n',x=>x.nextDue.length],
+      ['Còn về trong tháng',x=>count(x.monthDue),'n',x=>x.monthDue.length],
+      ['Đang trễ',x=>x.late.length?`<span class="up">${x.late.length} lô</span>`:'–','n',x=>x.late.length],
+      ['Chưa TT hàng',x=>fm(x.unpaidGoods),'n',x=>x.unpaidGoods],
+      ['Chưa TT vận chuyển',x=>fm(x.unpaidShip),'n',x=>x.unpaidShip]],rows,'Theo team')}
+    ${h3(2,'Mua và về theo tuần','5 tuần trước → 2 tuần tới')}
+    ${tbl([['Tuần',x=>x.i===0?`<b>${x.label}</b>`:x.label,'nw',x=>x.label],['Từ – đến',x=>`${fd(x.a)} – ${fd(x.b)}`,'nw',x=>`${fd(x.a)} - ${fd(x.b)}`],
+      ['Lô mua',x=>fn(x.bought.length),'n',x=>x.bought.length],['SL mua',x=>fn(sum(x.bought,l=>l.qty)),'n',x=>sum(x.bought,l=>l.qty)],['Tiền hàng',x=>fm(sum(x.bought,l=>l.goodsVnd)),'n',x=>sum(x.bought,l=>l.goodsVnd)],
+      ['Lô đã về',x=>fn(x.arrived.length),'n',x=>x.arrived.length],['SL đã về',x=>fn(sum(x.arrived,l=>l.qty)),'n',x=>sum(x.arrived,l=>l.qty)],
+      ['Lô chờ về (theo dự kiến)',x=>fn(x.due.length),'n',x=>x.due.length],['SL chờ về',x=>fn(sum(x.due,l=>l.qty)),'n',x=>sum(x.due,l=>l.qty)]],weeks,'Theo tuần')}
+    ${h3(3,'Hàng đã mua trong kỳ')}${tbl(shortCols,w.bought,'Đã mua')}
+    ${h3(4,'Hàng chưa mua','tất cả đề xuất chưa đặt, không phụ thuộc kỳ')}${tbl(notBoughtCols,w.notBought,'Chưa mua')}
+    ${h3(5,'Hàng đã về kho trong kỳ','đủ/thiếu lấy từ Note nhập kho · giá chỉ so khi đã có mã tracking · note lấy từ cột Purchasing')}${tbl(arrivedCols,w.arrived,'Hàng về')}
+    ${h3(6,'Hàng dự kiến về',`tất cả lô chưa về, sắp theo ngày dự kiến · ${r.nextLabel} (${fd(r.next[0])} – ${fd(r.next[1])}): ${w.nextDue.length} lô`)}${tbl(shortCols,w.open.filter(l=>!/hủy/i.test(noteText(l))).sort((x,y)=>(x.eta||9e15)-(y.eta||9e15)),'Dự kiến về')}
+    ${h3(7,'Hàng đang trễ')}${tbl(shortCols,w.late,'Đang trễ')}
+    <div class="noprint">${h3(8,'Tin nhắn tóm tắt để gửi sếp / team','theo team và kỳ đang chọn')}
+    <textarea id="summary" readonly>${esc(summaryText())}</textarea><div style="margin-top:6px"><button class="btn primary" id="copy">Sao chép tóm tắt</button></div></div>`;
+  },
+  quote(){
+    const r=range(F.period);
+    const rows=DATA.quotes.filter(q=>common(q)&&(!F.status||q.status===F.status)&&(!F.unit||q.source===F.unit)&&(F.period==='all'||within(q.date,r.a,r.b)))
+      .sort((a,b)=>(b.date||0)-(a.date||0)||b._row-a._row);
+    const n=s=>rows.filter(x=>x.status===s).length;
+    return `<div class="kpis">${kpi('Yêu cầu',rows.length,'dòng',F.period==='all'?'tất cả thời gian':'có ngày yêu cầu trong kỳ')}${kpi('Đã báo giá',n('Đã báo giá'),'','','g')}${kpi('Đang xử lý',n('Đang xử lý'),'','')}${kpi('Chưa xử lý',n('Chưa xử lý'),'','',n('Chưa xử lý')?'r':'')}${kpi('Chưa ghi trạng thái',n('Chưa ghi trạng thái'),'','cột xử lý để trống')}</div>
+    ${h3(1,'Danh sách check giá','Giá vốn = đơn giá về đích đã tính vận chuyển trên sheet')}
+    ${tbl([['Team',q=>q.team,'nw',q=>q.team],['Sản phẩm',q=>`${esc(q.name)||'<span class="mut">(xem hình trên sheet)</span>'} ${src(q)}`,'',q=>q.name],
+      ['Thị trường',q=>`<span class="tag">${esc(q.country)}</span>`,'',q=>q.country],['MKT yêu cầu',q=>esc(q.mkt)||'–','',q=>q.mkt],
+      ['Xử lý',q=>`<span class="tag ${q.status==='Đã báo giá'?'g':q.status==='Đang xử lý'?'a':q.status==='Chưa xử lý'?'r':''}">${q.status}</span>`,'',q=>q.status],
+      ['Nguồn',q=>esc(q.source)+' '+link(q.url,'link'),'',q=>`${q.source} ${q.url||''}`],['SL',q=>fn(q.qty),'n',q=>q.qty],
+      ['Giá nguồn',q=>fn(q.priceN,2),'n',q=>q.priceN],['Tổng tiền (đ)',q=>fn(q.totalVnd),'n',q=>q.totalVnd],
+      ['Giá vốn/sp (đ)',q=>`<b>${fn(q.unitVnd||null)}</b>`,'n',q=>q.unitVnd],['Ghi chú',q=>esc(q.note||''),'',q=>q.note]],rows,'Check giá')}`;
+  },
+  follow(){
+    const r=range(F.period);
+    const rows=DATA.lots.filter(l=>common(l)&&(!F.unit||l.carrier===F.unit)&&(!F.status||(F.status==='Đang trễ'?l.late:l.state===F.status))
+      &&(F.period==='all'||[l.order,l.actual,l.eta].some(d=>within(d,r.a,r.b)))&&(!F.flag||KPI_FLAGS[F.flag](l))).sort(newest);
+    const c=s=>rows.filter(l=>l.state===s);
+    return `<div class="kpis">${kpi('Tổng lô',rows.length,'lô',`${fn(sum(rows,l=>l.qty))} sp`)}${kpi('Đã về kho',c('Đã về kho').length,'lô','','g')}${kpi('Đang vận chuyển',c('Đang vận chuyển').length,'lô','')}${kpi('Đã mua, chưa gửi',c('Đã mua').length,'lô','')}${kpi('Đang trễ',rows.filter(l=>l.late).length,'lô','',rows.some(l=>l.late)?'r':'')}</div>
+    ${h3(1,'Chi tiết từng lô','Trễ (ngày): số dương = trễ, âm = về sớm')}${tbl(lotCols,rows,'Follow mua hàng')}`;
+  },
+  price(){
+    const r=range(F.period);
+    const rows=DATA.lots.filter(l=>common(l)&&l.state!=='Chưa mua'&&l.unitLanded&&(F.period==='all'||within(l.order,r.a,r.b))).sort(newest);
+    const up=rows.filter(l=>l.vsPrev>0.5).length, down=rows.filter(l=>l.vsPrev<-0.5).length;
+    const missing=DATA.lots.filter(l=>common(l)&&l.state!=='Chưa mua'&&!l.unitLanded&&(F.period==='all'||within(l.order,r.a,r.b)));
+    return `<div class="kpis">${kpi('Lô có đơn giá về đích',rows.length,'lô','')}${kpi('Tăng so lô trước',up,'lô','cùng mã SP',up?'r':'')}${kpi('Giảm so lô trước',down,'lô','cùng mã SP','g')}${kpi('Cao hơn giá báo',rows.filter(l=>l.vsQuote>0.5).length,'lô',`${rows.filter(l=>l.vsQuote!=null).length} lô có giá báo để so`)}${kpi('Chưa đủ dữ liệu giá',missing.length,'lô','thiếu tiền hàng, vận chuyển hoặc mã tracking',missing.length?'r':'')}</div>
+    ${h3(1,'Đơn giá về kho đích',`Kỳ: ${r.label}${F.period==='all'?'':' (chọn Tháng này hoặc Tất cả để xem thêm)'} · = (Tiền hàng + Tiền vận chuyển) ÷ số lượng · chỉ so khi đã có mã tracking · so với lô gần nhất trước đó của cùng mã SP`)}
+    ${tbl([['Team',l=>l.team,'nw',l=>l.team],['Mã SP',l=>`<b>${esc(l.sku)||'–'}</b> ${src(l)}`,'nw',l=>l.sku],['Tên sản phẩm',l=>esc(l.name),'',l=>l.name],['Mã tracking',l=>esc(l.trackNo||'–'),'nw',l=>l.trackNo],['Ngày mua',l=>fd(l.order),'nw',l=>fd(l.order)],['SL',l=>fn(l.qty),'n',l=>l.qty],
+      ['Đơn giá báo (đ)',l=>fn(l.quoteUnit),'n',l=>l.quoteUnit&&Math.round(l.quoteUnit)],
+      ['Đơn giá thực tế (đ)',l=>`<b>${fn(l.unitLanded)}</b>`,'n',l=>Math.round(l.unitLanded)],
+      ['± so báo giá',l=>pct(l.vsQuote),'n',l=>l.vsQuote?.toFixed(1)],
+      ['Lô trước (đ)',l=>l.prev?`${fn(l.prev.unitLanded)}<br><span class="mut">${fd(l.prev.order)} · ${esc(l.prev.trackNo)}</span>`:'–','n',l=>l.prev&&Math.round(l.prev.unitLanded)],
+      ['± so lô trước',l=>pct(l.vsPrev),'n',l=>l.vsPrev?.toFixed(1)],
+      ['Lô sau (đ)',l=>l.next?`${fn(l.next.unitLanded)}<br><span class="mut">${fd(l.next.order)} · ${esc(l.next.trackNo)}</span>`:'–','n',l=>l.next&&Math.round(l.next.unitLanded)],
+      ['± lô sau so với lô này',l=>pct(l.vsNext),'n',l=>l.vsNext?.toFixed(1)],
+      noteCol],rows,'Đơn giá về kho đích')}
+    ${missing.length?h3(2,'Chưa tính được đơn giá','điền thêm trong file Chi phí mua hàng')+tbl([['Team',l=>l.team,'nw',l=>l.team],['Sản phẩm',prod,'',l=>`${l.sku} ${l.name}`],['Tracking',l=>esc(l.trackNo||l.tracking||'–'),'',l=>l.trackNo||l.tracking],['Giá tạm tính (đ)',l=>fn(l.unitTemp),'n',l=>l.unitTemp&&Math.round(l.unitTemp)],['Ngày mua',l=>fd(l.order),'nw',l=>fd(l.order)],['Đang thiếu',l=>`<span class="tag a">${l.landedState}</span>`,'',l=>l.landedState]],missing,'Thiếu đơn giá'):''}`;
+  },  pay(){
+    const r=range(F.period);
+    const rows=DATA.payments.filter(p=>common(p)&&(!F.kind||p.kind===F.kind)&&(!F.unit||p.unit===F.unit)&&(!F.paid||p.paid===F.paid)&&(F.period==='all'||within(p.date,r.a,r.b)))
+      .sort((a,b)=>(b.date||0)-(a.date||0)||b._row-a._row);
+    const total=(a)=>sum(a,p=>p.amount), un=rows.filter(p=>p.paid==='Chưa TT');
+    const g={};
+    for(const p of rows){
+      const k=p.team+'|'+p.kind+'|'+p.unit;
+      g[k] ||= {team:p.team,kind:p.kind,unit:p.unit,paid:0,unpaid:0,other:0,n:0};
+      g[k][p.paid==='Đã TT'?'paid':p.paid==='Chưa TT'?'unpaid':'other']+=p.amount||0;
+      if(p.paid==='Chưa TT') g[k].n++;
+    }
+    const gr=Object.values(g).sort((a,b)=>b.unpaid-a.unpaid);
+    return `<div class="kpis">${kpi('Tổng phát sinh',fm(total(rows)),'đ',`${rows.length} khoản`)}${kpi('Đã thanh toán',fm(total(rows.filter(p=>p.paid==='Đã TT'))),'đ','','g')}${kpi('Chưa thanh toán',fm(total(un)),'đ',`${un.length} khoản`,un.length?'r':'')}${kpi('Tiền hàng / Vận chuyển',fm(total(rows.filter(p=>p.kind==='Tiền hàng'))),'',`vận chuyển ${fm(total(rows.filter(p=>p.kind==='Vận chuyển')))}`)}</div>
+    ${h3(1,'Công nợ theo đơn vị')}
+    ${tbl([['Team',x=>x.team,'nw',x=>x.team],['Loại',x=>x.kind,'',x=>x.kind],['Đơn vị',x=>`<b>${esc(x.unit)}</b>`,'',x=>x.unit],['Đã TT',x=>fm(x.paid),'n',x=>x.paid],['Chưa TT',x=>x.unpaid?`<span class="up">${fm(x.unpaid)}</span>`:'–','n',x=>x.unpaid],['Số khoản chưa TT',x=>x.n||'–','n',x=>x.n],['Chưa ghi trạng thái',x=>fm(x.other),'n',x=>x.other]],gr,'Công nợ',
+      ['Tổng','','',fm(sum(gr,x=>x.paid)),fm(sum(gr,x=>x.unpaid)),sum(gr,x=>x.n)||'–',fm(sum(gr,x=>x.other))])}
+    ${h3(2,'Chi tiết từng khoản')}
+    ${tbl([['Team',p=>p.team,'nw',p=>p.team],['Ngày',p=>fd(p.date),'nw',p=>fd(p.date)],['Loại',p=>p.kind,'nw',p=>p.kind],['Sản phẩm',prod,'',p=>`${p.sku} ${p.name}`],['Đơn vị',p=>esc(p.unit),'',p=>p.unit],['SL',p=>fn(p.qty),'n',p=>p.qty],['Số tiền (đ)',p=>fn(p.amount),'n',p=>p.amount],['Trạng thái',p=>paidTag(p.paid),'',p=>p.paid],['Tracking',p=>esc(p.tracking),'',p=>p.tracking],['Bill',p=>esc(p.bill),'',p=>p.bill]],rows,'Thanh toán')}`;
+  },
+  calc(){ return calcForm()+'<div id="calcOut"></div>'+ratesTable(); },
+  warn(){
+    const rows=DATA.warns.filter(w=>byTeam(w)&&byQ(w)&&(!F.status||w.type===F.status));
+    return `${h3(1,'Cần kiểm tra trên sheet',`${rows.length} mục`)}
+    ${tbl([['Team',w=>w.team,'nw',w=>w.team],['Loại',w=>`<span class="tag a">${w.type}</span>`,'',w=>w.type],['Mã / sản phẩm',w=>`<b>${esc(w.sku)}</b> ${esc(w.name)}`,'',w=>`${w.sku} ${w.name}`],['Chi tiết',w=>esc(w.msg),'',w=>w.msg],['Sheet',w=>w.key?`<a href="${sheetUrl(w.key)}&range=A${w.row||1}" target="_blank" rel="noopener">${TABS[w.key][2]}${w.row?` · dòng ${w.row}`:''}</a>`:'','',w=>w.key?`${TABS[w.key][2]} dòng ${w.row||''}`:'']],rows,'Cảnh báo')}`;
+  }
+};
+
+/* ================= KPI & VIỆC CẦN LÀM ================= */
+let ORDER_TARGET=+(store.get('orderTarget')||2);
+const WEIGHTS={price:17.5,order:14,ship:17.5,update:10.5,cost:10.5};
+
+function staleReasons(l){
+  if(l.state==='Chưa mua') return [];
+  /* Lô đang lưu kho chờ gửi đợt sau (ghi ở cột Purchasing) không tính là quên cập nhật */
+  if(/lưu kho|hủy đơn/i.test([l.remark,l.why,l.note].join(' '))) return []; /* lưu kho hoặc đã hủy */
+  if(/^KW/i.test(l.sku||'')&&/kho uae/i.test(l.inNote||'')) return []; /* hàng đi Kuwait đang nằm ở kho trung chuyển UAE */
+  const out=[];
+  if(l.late) out.push(`quá ngày dự kiến ${l.delay} ngày, chưa cập nhật tình trạng`);
+  if(l.state==='Đang vận chuyển'&&!l.eta) out.push('chưa có ngày dự kiến về');
+  if(l.state==='Đã về kho'&&!l.actual) out.push('chưa ghi ngày về thực tế');
+  if(l.statusMismatch) out.push('file mua hàng chưa đổi sang "Nhập kho đích"');
+  if(l.state==='Đã mua'&&!l.airShip&&l.orderReal&&diff(today(),l.orderReal)>7) out.push(`mua ${diff(today(),l.orderReal)} ngày vẫn chưa có ngày gửi`);
+  return out;
+}
+const dedupeQuotes=a=>[...new Map(a.map(q=>[q.team+'|'+norm(q.name||String(q._row))+'|'+q.mkt,q])).values()];
+const rate=(good,all)=>all.length?good.length/all.length*100:null;
+
+function kpiData(teamName){
+  const r=range(F.period);
+  const mine=x=>(teamName==='Tất cả team'||x.team===teamName)&&byQ(x)&&(!F.country||x.country===F.country);
+  const L=DATA.lots.filter(mine), Q=DATA.quotes.filter(mine), P=DATA.payments.filter(mine);
+  const inR=d=>within(d,r.a,r.b);
+  const priceAll=L.filter(l=>l.vsPrev!=null&&inR(l.orderReal||l.order));
+  const priceGood=priceAll.filter(l=>l.vsPrev<=-5);
+  const nccTracked=DATA.quotes.some(q=>q.ncc2||q.ncc3);
+  const quoteAll=nccTracked?dedupeQuotes(Q.filter(q=>inR(q.date))):[];
+  const quoteGood=quoteAll.filter(q=>q.nccCount>=3);
+  const overdueOrder=L.filter(l=>l.state==='Chưa mua'&&l.proposedDate&&l.proposedDate<=r.b&&workDiff(today(),l.proposedDate)>ORDER_TARGET&&diff(today(),l.proposedDate)<=60);
+  const orderAll=[...L.filter(l=>l.orderDays!=null&&inR(l.orderReal)),...overdueOrder];
+  const orderGood=orderAll.filter(l=>l.orderDays!=null&&l.orderDays<=ORDER_TARGET);
+  const arrived=L.filter(l=>inR(l.actual));
+  const timeAll=[...arrived.filter(l=>l.eta),...L.filter(l=>l.late&&inR(l.eta))];
+  const timeGood=timeAll.filter(l=>l.actual&&l.delay<=0);
+  const qtyAll=arrived.filter(l=>l.qtyState!=='Chưa ghi');
+  const qtyGood=qtyAll.filter(l=>!l.short);
+  const live=L.filter(l=>l.state!=='Chưa mua'&&(l.state!=='Đã về kho'||(l.actual&&diff(today(),l.actual)<=30)||(!l.actual&&l.orderReal&&diff(today(),l.orderReal)<=45)));
+  const fresh=live.filter(l=>!staleReasons(l).length);
+  const slaAll=Q.filter(q=>q.hours!=null&&inR(q.date)); /* mỗi dòng (sản phẩm × thị trường) là 1 yêu cầu */
+  const slaGood=slaAll.filter(q=>q.hours<=5);
+  const costAll=P.filter(p=>inR(p.date));
+  const costGood=costAll.filter(p=>p.amount&&!p.mismatch&&!p.dup);
+  const saved=sum(priceAll.filter(l=>l.vsPrev<0),l=>(l.prev.unitLanded-l.unitLanded)*l.qty);
+  const extra=sum(priceAll.filter(l=>l.vsPrev>0),l=>(l.unitLanded-l.prev.unitLanded)*l.qty);
+  const M=(id,no,label,weight,all,good,how,gap)=>({id,no,label,weight,all,good,rate:rate(good,all),how,gap,bad:all.filter(x=>!good.includes(x))});
+  const items=[
+    M('price','1a','Đạt giá tốt: rẻ hơn ≥5% so với lô trước',WEIGHTS.price,priceAll,priceGood,'Lô mua lại trong kỳ, so đơn giá về kho đích',''),
+    M('ncc','1b','Đạt giá tốt: có ≥3 NCC để so',null,quoteAll,quoteGood,'Số link NCC của mỗi yêu cầu check giá','Thêm cột "NCC 2", "NCC 3" vào sheet báo giá'),
+    M('order','2',`Đặt hàng đúng hạn (≤${ORDER_TARGET} ngày làm việc từ đề xuất)`,WEIGHTS.order,orderAll,orderGood,'Số ngày làm việc từ đề xuất nhập đến khi đặt (không tính T7, CN, ngày nghỉ phép); đơn chưa mua quá hạn (trong 60 ngày) tính là trễ',''),
+    M('time','3a','Vận chuyển đúng thời gian cam kết',WEIGHTS.ship,timeAll,timeGood,'Ngày về thực tế không muộn hơn ngày dự kiến',''),
+    M('qty','3b','Về đủ số lượng cam kết',null,qtyAll,qtyGood,'Đọc "Note nhập kho" / ghi chú thiếu',arrived.length-qtyAll.length?`${arrived.length-qtyAll.length} lô đã về chưa ghi số lượng nhận`:''),
+    M('update','4','Trạng thái đơn được cập nhật (tại thời điểm xem)',WEIGHTS.update,live,fresh,'Đơn đang mở và mới về không có dấu hiệu quên cập nhật','Sheet không lưu giờ cập nhật nên chưa đo được mốc 5 giờ'),
+    M('sla','4b','Trả lời check giá ≤5 giờ làm việc',null,slaAll,slaGood,'"Time MKT Request" đến "Time Mua Hàng Update" (T2–T6 8h–17h30, T7 8h–12h online, không tính ngày nghỉ phép)','Chỉ tính dòng ghi đủ 2 mốc giờ'),
+    M('cost','5','Chi phí đủ và khớp số cho kế toán',WEIGHTS.cost,costAll,costGood,'Khoản trong kỳ có số tiền, khớp ngoại tệ × tỷ giá, không nhập trùng','Chưa đo được ngày bạn gửi cho kế toán')
+  ];
+  return {r,items,saved,extra,priceAll,L,Q,P};
+}
+const rateTag=v=>v==null?'<span class="tag">chưa có dữ liệu</span>':`<span class="tag ${v>=90?'g':v>=70?'a':'r'}">${fn(v,0)}%</span>`;
+
+function kpiText(){
+  const k=kpiData(team), r=k.r;
+  return [
+    `BÁO CÁO HIỆU SUẤT MUA HÀNG – ${team.toUpperCase()}`,
+    `${r.label}: ${fd(r.a)} – ${fd(r.b)}`,'',
+    ...k.items.map(i=>`${i.no}) ${i.label}${i.weight?` [${fn(i.weight,1)}%]`:''}: ${i.all.length?`${fn(i.rate,0)}% (${i.good.length}/${i.all.length})`:'chưa có dữ liệu'}`),'',
+    `Tiết kiệm so với lô trước: ${fm(k.saved)} · Chi thêm do giá tăng: ${fm(k.extra)}`
+  ].join('\n');
+}
+
+function todoList(){
+  const t=today(), out=[];
+  const add=(prio,type,x,detail)=>out.push({prio,type,team:x.team,sku:x.sku||'',name:x.name||'',country:x.country,detail,_key:x._key,_row:x._row});
+  const recent=d=>d&&diff(t,d)<=60;
+  for(const l of DATA.lots){
+    if(l.late) add('Gấp','Hối vận chuyển',l,`Hỏi ${l.carrier||'đơn vị vận chuyển'}: trễ ${l.delay} ngày (dự kiến ${fd(l.eta)})${l.tracking?', tracking '+l.tracking:''}. Nguyên nhân: ${whyText(l)||'CHƯA GHI'}`);
+    else if(l.state!=='Đã về kho'&&l.eta&&diff(l.eta,t)>=0&&diff(l.eta,t)<=3) add('Hôm nay','Xác nhận lịch về',l,`Dự kiến về ${fd(l.eta)} (${fn(l.qty)} sp)`);
+    if(l.state==='Chưa mua'&&l.proposedDate&&diff(t,l.proposedDate)>60) add('Trong tuần','Đặt hàng',l,`Treo từ ${fd(l.proposedDate)}: còn mua không? Nếu bỏ thì xóa dòng trên sheet`);
+    else if(l.state==='Chưa mua'&&l.proposedDate&&workDiff(t,l.proposedDate)>ORDER_TARGET) add('Gấp','Đặt hàng',l,`Đề xuất từ ${fd(l.proposedDate)}, đã ${workDiff(t,l.proposedDate)} ngày làm việc chưa đặt`);
+    if(!l.late){ const s=staleReasons(l); if(s.length&&(l.state!=='Đã về kho'||recent(l.orderReal))) add('Hôm nay','Cập nhật sheet',l,s.join('; ')); }
+    if(l.state!=='Chưa mua'&&l.landedState!=='Đủ'&&recent(l.orderReal||l.order)&&(!['Thiếu tiền vận chuyển','Chờ mã tracking'].includes(l.landedState)||l.airShip)) add('Hôm nay',l.landedState==='Chờ mã tracking'?'Nhập mã tracking':'Điền chi phí',l,l.landedState==='Chờ mã tracking'?'Nhập mã tracking để chốt giá về đích':l.landedState+' trong file Chi phí mua hàng');
+    if(l.actual&&diff(t,l.actual)<=14&&l.qtyState==='Chưa ghi') add('Trong tuần','Ghi SL thực nhận',l,`Về ngày ${fd(l.actual)}, chưa ghi đủ/thiếu`);
+  }
+  for(const q of dedupeQuotes(DATA.quotes.filter(q=>q.status==='Đang xử lý'||q.status==='Chưa xử lý')))
+    add(q.date&&diff(t,q.date)<=14?'Gấp':'Trong tuần','Check giá',q,`${q.status}${q.mkt?' · MKT yêu cầu '+q.mkt:''}`);
+  for(const p of DATA.payments) if((p.mismatch||p.dup)&&(recent(p.date)||p.paid==='Chưa TT')) add('Hôm nay','Kiểm tra số tiền',p,p.mismatch||p.dup);
+  const order={'Gấp':0,'Hôm nay':1,'Trong tuần':2};
+  return out.sort((a,b)=>order[a.prio]-order[b.prio]||a.type.localeCompare(b.type,'vi'));
+}
+function debtText(){
+  const un=DATA.payments.filter(p=>byTeam(p)&&p.paid==='Chưa TT');
+  const groups={};
+  for(const p of un){ const k=`${p.team} · ${p.kind} · ${p.unit}`; (groups[k]||=[]).push(p); }
+  const lines=[`CÔNG NỢ CHƯA THANH TOÁN – ${team.toUpperCase()} – ngày ${fd(today())}`,`Tổng: ${fn(sum(un,p=>p.amount))} đ (${un.length} khoản)`];
+  for(const [k,a] of Object.entries(groups)){
+    lines.push('',`${k}: ${fn(sum(a,p=>p.amount))} đ`);
+    for(const p of a) lines.push(`  • ${p.sku} ${p.name} – ${p.amount?fn(p.amount)+' đ':'CHƯA CÓ SỐ TIỀN'}${p.tracking?' – '+p.tracking:''}${p.mismatch?' – CẦN KIỂM TRA':''}`);
+  }
+  return lines.join('\n');
+}
+
+const textBox=(no,title,sub,text)=>`<div class="noprint">${h3(no,title,sub)}<textarea id="summary" readonly>${esc(text)}</textarea><div style="margin-top:6px"><button class="btn primary" id="copy">Sao chép</button></div></div>`;
+
+function renderTodo(){
+  const all=todoList().filter(x=>byTeam(x)&&byQ(x)&&(!F.country||x.country===F.country));
+  const rows=all.filter(x=>(!F.status||x.prio===F.status)&&(!F.kind||x.type===F.kind));
+  const n=p=>all.filter(x=>x.prio===p).length;
+  return `<div class="kpis">${kpi('Gấp',n('Gấp'),'việc','trễ hàng, quá hạn đặt, check giá mới',n('Gấp')?'r':'')}${kpi('Làm hôm nay',n('Hôm nay'),'việc','cập nhật sheet, chi phí, lịch về')}${kpi('Trong tuần',n('Trong tuần'),'việc','')}</div>
+  ${h3(1,'Danh sách việc','sửa trên sheet xong, việc tự biến mất ở lần đồng bộ sau')}
+  ${tbl([['Ưu tiên',x=>`<span class="tag ${x.prio==='Gấp'?'r':x.prio==='Hôm nay'?'a':''}">${x.prio}</span>`,'nw',x=>x.prio],['Việc',x=>`<b>${x.type}</b>`,'nw',x=>x.type],['Team',x=>x.team,'nw',x=>x.team],['Sản phẩm',prod,'',x=>`${x.sku} ${x.name}`],['Chi tiết',x=>esc(x.detail),'',x=>x.detail]],rows,'Việc cần làm')}
+  ${textBox(2,'Công nợ gửi kế toán','mỗi ngày một lần',debtText())}`;
+}
+
+function renderKpi(){
+  const k=kpiData(team), r=k.r;
+  const names=team==='Tất cả team'?TEAMS:[team];
+  const per=names.map(n=>({n,k:kpiData(n)}));
+  const it=id=>k.items.find(i=>i.id===id);
+  const lotShort=[['Team',l=>l.team,'nw',l=>l.team],['Sản phẩm',prod,'',l=>`${l.sku} ${l.name}`],['Ngày mua',l=>fd(l.orderReal||l.order),'nw',l=>fd(l.orderReal||l.order)]];
+  const detail=(no,title,id,extraCols)=>it(id).bad.length?h3(no,title,`${it(id).bad.length} mục`)+tbl([...lotShort,...extraCols],it(id).bad,title):'';
+  return `
+  <div class="title"><h2>Hiệu suất mua hàng – ${esc(team)}</h2><div>${r.label}: ${fd(r.a)} – ${fd(r.b)} · Nhóm A, kết quả KPI vị trí (70%)</div></div>
+  <div class="kpis">
+    ${kpi('Tiết kiệm so với lô trước',fm(k.saved),'đ',`${k.priceAll.filter(l=>l.vsPrev<0).length} lô giá giảm`,'g')}
+    ${kpi('Chi thêm do giá tăng',fm(k.extra),'đ',`${k.priceAll.filter(l=>l.vsPrev>0).length} lô giá tăng`,k.extra?'r':'')}
+    ${kpi('Giao đúng hạn',it('time').rate==null?'–':fn(it('time').rate,0)+'%','',`${it('time').good.length}/${it('time').all.length} lô`)}
+    ${kpi('Đặt hàng đúng hạn',it('order').rate==null?'–':fn(it('order').rate,0)+'%','',`${it('order').good.length}/${it('order').all.length} đơn`)}
+  </div>
+  ${h3(1,'Kết quả theo tiêu chí','xanh ≥90%, vàng ≥70%, cam dưới 70%')}
+  ${tbl([['Tiêu chí',i=>`<b>${i.no}</b> ${esc(i.label)}`,'',i=>`${i.no} ${i.label}`],['Trọng số',i=>i.weight?fn(i.weight,1)+'%':'','n',i=>i.weight],['Đạt / Tổng',i=>i.all.length?`${i.good.length} / ${i.all.length}`:'–','n',i=>`${i.good.length}/${i.all.length}`],['Tỷ lệ đạt',i=>rateTag(i.rate),'n',i=>i.rate==null?'':Math.round(i.rate)+'%'],['Cách đo',i=>`<span class="mut">${esc(i.how)}</span>`,'',i=>i.how],['Còn thiếu',i=>i.gap?`<span class="mut" style="color:var(--amber)">${esc(i.gap)}</span>`:'','',i=>i.gap]],k.items,'KPI')}
+  ${names.length>1?h3(2,'Theo từng team')+tbl([['Tiêu chí',i=>`<b>${i.no}</b> ${esc(i.label)}`,'',i=>`${i.no} ${i.label}`],...per.map(p=>[p.n,i=>{const x=p.k.items.find(y=>y.id===i.id);return x.all.length?`${rateTag(x.rate)} <span class="mut">${x.good.length}/${x.all.length}</span>`:'–';},'n',i=>{const x=p.k.items.find(y=>y.id===i.id);return x.all.length?Math.round(x.rate)+'%':'';}])],k.items,'KPI theo team'):''}
+  ${detail(3,'Chưa rẻ hơn ≥5% (cần deal lại / tìm thêm NCC)','price',[['Đơn giá (đ)',l=>fn(l.unitLanded),'n',l=>Math.round(l.unitLanded)],['Lô trước (đ)',l=>fn(l.prev.unitLanded),'n',l=>Math.round(l.prev.unitLanded)],['±',l=>pct(l.vsPrev),'n',l=>l.vsPrev.toFixed(1)]])}
+  ${detail(4,'Đặt hàng quá hạn','order',[['Đề xuất',l=>fd(l.proposedDate),'nw',l=>fd(l.proposedDate)],['Số ngày',l=>l.orderDays!=null?l.orderDays:`<span class="up">chưa đặt (${workDiff(today(),l.proposedDate)})</span>`,'n',l=>l.orderDays??'chưa đặt'],whyCol])}
+  ${detail(5,'Giao trễ','time',[['Vận chuyển',l=>esc(l.carrier),'',l=>l.carrier],['Dự kiến',l=>fd(l.eta),'nw',l=>fd(l.eta)],['Thực tế',l=>fd(l.actual),'nw',l=>fd(l.actual)],['Trễ (ngày)',delayCell,'n',l=>l.delay],whyCol])}
+  ${detail(6,'Về thiếu số lượng','qty',[['SL đặt',l=>fn(l.qty),'n',l=>l.qty],['Thiếu',l=>`<span class="up">${fn(l.short)}</span>`,'n',l=>l.short],['Ghi chú',l=>esc(l.qtyNote),'',l=>l.qtyNote]])}
+  ${textBox(7,'Tóm tắt hiệu suất gửi sếp','theo team và kỳ đang chọn',kpiText())}`;
+}
+RENDER.todo=renderTodo;
+RENDER.kpi=renderKpi;
+
+function filterBar(){
+  if(view==='calc') return '';
+  const sel=(key,label,opts)=>`<label>${label}<select data-f="${key}"><option value="">Tất cả</option>${opts.map(o=>`<option ${F[key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+  let h='';
+  const noPeriod=view==='warn'||view==='todo';
+  if(!noPeriod) h+=`<label>Kỳ báo cáo<select data-f="period">${[['thisWeek','Tuần này'],['lastWeek','Tuần trước'],['thisMonth','Tháng này'],['lastMonth','Tháng trước'],['all','Tất cả'],['custom','Tự chọn ngày']].map(([v,l])=>`<option value="${v}" ${F.period===v?'selected':''}>${l}</option>`).join('')}</select></label>`;
+  if(F.period==='custom'&&!noPeriod) h+=`<label>Từ ngày<input type="date" data-f="from" value="${F.from}"></label><label>Đến ngày<input type="date" data-f="to" value="${F.to}"></label>`;
+  if(view!=='warn') h+=sel('country','Thị trường',uniq([...DATA.lots,...DATA.quotes].filter(byTeam).map(x=>x.country)));
+  if(view==='kpi') h+=`<label>Hạn đặt hàng (ngày làm việc)<input type="number" min="0" max="60" data-k="target" value="${ORDER_TARGET}"></label>`;
+  if(view==='todo') h+=sel('status','Ưu tiên',['Gấp','Hôm nay','Trong tuần'])+sel('kind','Loại việc',['Hối vận chuyển','Đặt hàng','Check giá','Xác nhận lịch về','Cập nhật sheet','Điền chi phí','Nhập mã tracking','Kiểm tra số tiền','Ghi SL thực nhận']);
+  if(view==='quote') h+=sel('status','Trạng thái xử lý',['Đã báo giá','Đang xử lý','Chưa xử lý','Chưa ghi trạng thái'])+sel('unit','Nguồn hàng',uniq(DATA.quotes.filter(byTeam).map(x=>x.source)));
+  if(view==='follow') h+=sel('status','Trạng thái đơn',['Đang trễ','Chưa mua','Đã mua','Đang vận chuyển','Đã về kho'])+sel('unit','Đơn vị vận chuyển',uniq(DATA.lots.filter(byTeam).map(x=>x.carrier)))+sel('flag','Theo KPI',['Rẻ hơn ≥5%','Đặt hàng quá hạn','Giao trễ','Thiếu số lượng','Cần cập nhật']);
+  if(view==='pay') h+=sel('kind','Loại',['Tiền hàng','Vận chuyển'])+sel('paid','Thanh toán',['Đã TT','Chưa TT','Chưa ghi'])+sel('unit','Đơn vị',uniq(DATA.payments.filter(byTeam).map(x=>x.unit)));
+  if(view==='warn') h+=sel('status','Loại cảnh báo',uniq(DATA.warns.map(x=>x.type)));
+  h+=`<label>Tìm kiếm<input data-f="q" placeholder="SKU, tên SP, tracking…" value="${esc(F.q)}"></label><span class="spacer"></span><button class="btn" id="excel">Xuất Excel (CSV)</button><button class="btn" id="print">In / Lưu PDF</button>`;
+  return h;
+}
+
+function render(keepFilters){
+  document.getElementById('nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>{
+    let badge='';
+    if(DATA){
+      if(k==='todo') badge=todoList().filter(x=>byTeam(x)&&x.prio==='Gấp').length||'';
+      if(k==='follow') badge=DATA.lots.filter(l=>byTeam(l)&&l.late).length||'';
+      if(k==='quote') badge=DATA.quotes.filter(q=>byTeam(q)&&(q.status==='Đang xử lý'||q.status==='Chưa xử lý')).length||'';
+      if(k==='pay') badge=DATA.payments.filter(p=>byTeam(p)&&p.paid==='Chưa TT').length||'';
+      if(k==='warn') badge=DATA.warns.filter(byTeam).length||'';
+    }
+    return `<button data-v="${k}" class="${k===view?'on':''}">${v[0]}<span>${badge}</span></button>`;
+  }).join('');
+  document.getElementById('pageTitle').textContent=VIEWS[view][0];
+  document.getElementById('pageSub').textContent=VIEWS[view][1]+` Tự cập nhật ${REFRESH_MIN} phút/lần.`;
+  document.getElementById('teams').innerHTML=['Tất cả team',...TEAMS].map(t=>`<button class="pill ${t===team?'on':''}" data-t="${t}">${t}</button>`).join('');
+  if(!DATA) return;
+  if(!keepFilters) document.getElementById('filters').innerHTML=filterBar();
+  EXPORT=[];
+  document.getElementById('teams').style.display=view==='calc'?'none':'';
+  document.getElementById('view').innerHTML=RENDER[view]();
+  if(view==='calc') updateCalc();
+}
+
+function exportCSV(){
+  const cell=v=>{ let s=v==null||v==='–'?'':String(v); if(/^[=+\-@]/.test(s)&&isNaN(+s)) s="'"+s; return `"${s.replace(/"/g,'""')}"`; };
+  const out=EXPORT.map(t=>[cell(t.name.toUpperCase()),t.cols.map(c=>cell(c[0])).join(','),...t.rows.map(r=>t.cols.map(c=>cell(c[3]?c[3](r):'')).join(','))].join('\r\n')).join('\r\n\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['﻿'+out],{type:'text/csv;charset=utf-8'}));
+  a.download=`bao-cao-${view}-${norm(team).replace(/\s+/g,'-')}-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.v){ view=b.dataset.v; store.set('view',view); Object.assign(F,{status:'',unit:'',paid:'',kind:'',flag:''}); render(); }
+  else if(b.dataset.t){ team=b.dataset.t; store.set('team',team); Object.assign(F,{country:'',unit:''}); render(); }
+  else if(b.id==='reload') load();
+  else if(b.id==='fillHist'){ fillFromHistory(); render(); }
+  else if(b.id==='addRate'){ RATES.push(['',C.country,'*',0,0,'CNY',0,0,'','']); saveRates(); render(); }
+  else if(b.id==='resetRates'){ RATES=DEFAULT_RATES.map(r=>[...r]); saveRates(); render(); }
+  else if(b.dataset.del!==undefined){ RATES.splice(+b.dataset.del,1); saveRates(); render(); }
+  else if(b.id==='excel') exportCSV();
+  else if(b.id==='print') window.print();
+  else if(b.id==='copy'){
+    const ta=document.getElementById('summary');
+    try{ await navigator.clipboard.writeText(ta.value); }catch{ ta.select(); document.execCommand('copy'); }
+    b.textContent='Đã sao chép ✓';
+  }
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.why!==undefined){
+    if(t.value.trim()) WHY[t.dataset.why]=t.value; else delete WHY[t.dataset.why];
+    store.set('why',JSON.stringify(WHY));
+    const box=document.getElementById('summary'); if(box&&view==='week') box.value=summaryText();
+    return;
+  }
+  if(t.dataset.c){ C[t.dataset.c]=t.value; store.set('calc',JSON.stringify(C)); updateCalc(); return; }
+  if(t.dataset.r){ const [i,j]=t.dataset.r.split('.').map(Number); RATES[i][j]=t.value; saveRates(); updateCalc(); return; }
+  if(t.dataset.k){ ORDER_TARGET=Math.max(0,+t.value||0); store.set('orderTarget',ORDER_TARGET); render(true); return; }
+  const k=e.target.dataset.f; if(!k) return;
+  F[k]=e.target.value;
+  render(k!=='period');
+});
+
+/* ================= ĐỒNG BỘ ================= */
+let lastOk=null, busy=false;
+const RAW={};
+async function fetchTab(k){
+  const [file,gid]=TABS[k];
+  const url=`https://docs.google.com/spreadsheets/d/${FILES[file]}/export?format=csv&gid=${gid}&t=${Date.now()}`;
+  let lastErr;
+  for(let i=0;i<4;i++){
+    try{
+      const res=await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(60000)});
+      const text=await res.text();
+      if(!res.ok||/^\s*<(!doctype|html)/i.test(text)) throw new Error(res.status===429?'Google tạm giới hạn truy cập':'sheet không cho đọc');
+      return parseCSV(text);
+    }catch(e){ lastErr=e; await new Promise(r=>setTimeout(r,1500*(i+1))); }
+  }
+  throw lastErr;
+}
+async function fetchAll(keys){
+  const out=new Array(keys.length), queue=keys.map((k,i)=>i);
+  await Promise.all(Array.from({length:4},async()=>{
+    while(queue.length){ const i=queue.shift(); try{ out[i]={status:'fulfilled',value:await fetchTab(keys[i])}; }catch(e){ out[i]={status:'rejected',reason:e}; } }
+  }));
+  return out;
+}
+async function load(){
+  if(busy) return; busy=true;
+  const st=document.getElementById('syncText');
+  st.innerHTML='<span class="dot busy"></span>Đang đồng bộ…';
+  const keys=Object.keys(TABS), res=await fetchAll(keys), failed=[];
+  res.forEach((r,i)=>{ if(r.status==='fulfilled') RAW[keys[i]]=r.value; else failed.push(TABS[keys[i]][2]); });
+  const err=document.getElementById('errors');
+  let msg='';
+  if(failed.length===keys.length) msg = location.protocol==='file:'
+    ? 'Không đọc được Google Sheet khi mở trực tiếp file. Hãy đóng tab này và bấm đúp vào <b>MoBaoCao.bat</b>.'
+    : 'Không đọc được Google Sheet. Kiểm tra mạng và quyền chia sẻ "Bất kỳ ai có đường liên kết".';
+  else if(failed.length) msg=`Chưa tải được: ${failed.map(esc).join(', ')}. Số liệu các tab này ${lastOk?'là của lần đồng bộ trước':'đang thiếu'}.`;
+  try{
+    if(Object.keys(RAW).length){
+      DATA=build(RAW);
+      if(DATA.missing.length) msg+=(msg?'<br>':'')+DATA.missing.map(esc).join('<br>');
+      const typing=document.activeElement?.dataset?.f;
+      if(document.activeElement?.dataset?.why===undefined) render(!!typing);
+      if(failed.length<keys.length) lastOk=new Date();
+    }
+  }catch(e){ console.error(e); msg=`Lỗi xử lý dữ liệu: ${esc(e.message)}`; }
+  err.innerHTML=msg?`<div class="alert">${msg}</div>`:'';
+  st.innerHTML=`<span class="dot ${failed.length?'bad':''}"></span>${lastOk?`Cập nhật lúc ${lastOk.toLocaleTimeString('vi-VN')}`:'Chưa đồng bộ được'}<br><span class="mut">${keys.length-failed.length}/${keys.length} tab · tự làm mới ${REFRESH_MIN} phút/lần</span>`;
+  busy=false;
+  if(failed.length&&failed.length<keys.length) setTimeout(load,20000);
+}
+render();
+load();
+setInterval(load,REFRESH_MIN*60000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&lastOk&&Date.now()-lastOk>60000) load(); });
+</script>
+</body>
+</html>
