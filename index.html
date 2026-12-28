@@ -91,6 +91,7 @@ button.kpi{font:inherit;text-align:left;cursor:pointer;color:inherit}button.kpi.
 .packbox{border:1px solid #fdba74;background:#fff7ed;border-radius:8px;padding:8px 10px;margin:8px 0}.order{border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;margin-bottom:10px}.ofields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 12px;margin:6px 0}.ofields span{display:block;font-size:11px;color:var(--mut)}.ofields b{font-weight:600;word-break:break-word}
 .qstep{border-top:1px solid #fed7aa;padding-top:6px;margin-top:6px}.qstep h4,.qres{color:var(--navy);font-size:13px;margin:4px 0 6px}.qstep h4 i{font-style:normal;margin-right:6px}.qstep h4 small{font-weight:400;color:var(--mut);margin-left:8px}.qres{border-top:2px solid var(--blue);padding-top:8px}
 body.mkt aside,body.mkt #filters,body.mkt #teams,body.mkt #errors{display:none}body.mkt main{max-width:1100px;margin:0 auto}
+.flowsteps{display:flex;flex-wrap:wrap;gap:4px}.flowsteps div{flex:1 1 105px;border:1px solid #fed7aa;border-radius:6px;padding:6px;font-size:12px;background:#fff}.flowsteps div.on{background:#ffedd5;border-color:var(--blue)}.flowsteps div.pay{border:2px solid var(--red)}.flowsteps i{font-style:normal;font-weight:700;color:var(--navy);margin-right:4px}.flowsteps small{display:block;color:var(--mut)}.strat td{vertical-align:top}
 </style>
 </head>
 <body>
@@ -229,7 +230,7 @@ function table(key, rows, spec, missing){
   const idx={};
   for(const [name,re] of Object.entries(spec)){
     idx[name]=head.findIndex(h=>re.test(h));
-    if(idx[name]<0 && !['inNote','received','cls','dom','ncc2','ncc3','rate','charge','gnote','why'].includes(name)) missing.push(`${TABS[key][2]}: không tìm thấy cột "${name}" (tiêu đề đã đổi?)`);
+    if(idx[name]<0 && !['inNote','received','cls','spec','dom','ncc2','ncc3','rate','charge','gnote','why'].includes(name)) missing.push(`${TABS[key][2]}: không tìm thấy cột "${name}" (tiêu đề đã đổi?)`);
   }
   return rows.slice(1).map((r,i)=>{
     const o={_row:i+2,_key:key};
@@ -365,7 +366,7 @@ function build(raw){
 
   /* ---- Báo giá / check giá ---- */
   const quotes=[];
-  const qSpec={country:/^quocgia/,name:/^tensanpham/,mkt:/^timemktrequest/,proc:/^trangthaixuly/,updated:/timemuahangupdate/,url:/^tenncc/,qty:/^soluong/,price:/^giagoc/,discount:/^giagiam/,kg:/^cannang/,total:/^tongtien/,unit:/^dongia/,note:/^note$|^notenhapkho|^notetumkt/,dom:/^shipnoidia/,cls:/^phanloai/,rate:/^phivanchuyen/,ncc2:/^(ten)?ncc2/,ncc3:/^(ten)?ncc3/};
+  const qSpec={country:/^quocgia/,name:/^tensanpham/,mkt:/^timemktrequest/,proc:/^trangthaixuly/,updated:/timemuahangupdate/,url:/^tenncc/,qty:/^soluong/,price:/^giagoc/,discount:/^giagiam/,kg:/^cannang/,total:/^tongtien/,unit:/^dongia/,note:/^note$|^notenhapkho|^notetumkt/,dom:/^shipnoidia/,cls:/^phanloai/,spec:/^quycachdonggoi/,rate:/^phivanchuyen/,ncc2:/^(ten)?ncc2/,ncc3:/^(ten)?ncc3/};
   const procOf=(s,unit)=>/done/i.test(s)?'Đã báo giá':/dang/.test(norm(s))?'Đang xử lý':/chua/.test(norm(s))?'Chưa xử lý':unit?'Đã báo giá':'Chưa ghi trạng thái';
   const addQ=(key,team,spec)=>{
     for(const r of T(key,spec)){
@@ -1187,10 +1188,10 @@ const deskRows=()=>DATA.quotes.filter(q=>TABS[q._key]&&q.name&&byTeam(q)&&(q.dat
 function dVals(q){
   const note=String(q.note||''), d=DESK[dKey(q)]||{};
   const p=note.match(/Giá trên link[^:]*:\D*?(\d+(?:,\d+)?)\s*¥/i), g=note.match(/nặng\s*(\d+)\s*g/i);
-  const box=num(q.kg)?null:note.match(/hộp\s*([\d,]+)\s*×\s*([\d,]+)\s*×\s*([\d,]+)\s*cm/i);
+  const box=num(q.kg)||rsOf(q)?null:note.match(/hộp\s*([\d,]+)\s*×\s*([\d,]+)\s*×\s*([\d,]+)\s*cm/i);
   const eu=q.country==='Tây Ban Nha';
   const last=eu?null:sheetRate(q.country);
-  return {dim:d.dim??(box?box.slice(1).join('x'):''), qty:d.qty??(q.qty||100), price:d.price??(q.priceN?String(q.priceN).replace('.',','):p?p[1]:''), g:d.g??(num(q.kg)&&q.qty?String(Math.round(num(q.kg)*1000/q.qty)):g?g[1]:''), dom:d.dom??(q.dom||'30'),
+  return {dim:d.dim??(box?box.slice(1).join('x'):''), qty:d.qty??(q.qty||100), price:d.price??(q.priceN?String(q.priceN).replace('.',','):tierPrice(q,q.qty||100)?vnum(tierPrice(q,q.qty||100)):p?p[1]:''), g:d.g??(num(q.kg)&&q.qty?String(Math.round(num(q.kg)*1000/q.qty)):rsOf(q)?String(Math.round(packOf(q).kg*1000)):g?g[1]:''), dom:d.dom??(q.dom||'30'),
     rate:d.rate??(eu?'13,68':last?String(num(last.rate)).replace('.',','):''), eu, add:q.country==='KSA'?5:0};
 }
 function dCalc(q){
@@ -1251,6 +1252,106 @@ document.addEventListener('click',async e=>{
     if(!v.name||!v.country) return alert('Cần ít nhất Quốc gia và Tên sản phẩm.');
     if(await waPost(v.tab,{action:'new',...v},b)) document.querySelectorAll('input[data-rq]').forEach(x=>x.value='');
   }
+});
+/* ===== Phân tích & đề xuất mua hàng ===== */
+/* Thông tin đọc từ trang 1688 / sheet ngày 28/12/2026. box = hộp 1 sp (cm), g = cân 1 sp; carton = [sp/thùng, dài, rộng, cao, kg] do NCC báo */
+const RS={
+ '1051364546246':{box:[5.5,4,7],g:122,tiers:[[1,42],[2,39]]},
+ '1019029919986':{box:[24.2,11.6,6.5],g:483,tiers:[[1,44]]},
+ '1060444723996':{carton:[40,60.5,44,53,19.5],tiers:[[1,17.1]]},
+ '1081512303540':{box:[30,25,6],g:600,tiers:[[1,18]],guess:'link không ghi cân và kích thước'},
+ '1101909474473':{carton:[100,36,32.5,8.5,4.15],tiers:[[1,25]]},
+ '1069117421609':{box:[35,25,5],g:200,tiers:[[1,31],[500,28.5]]},
+ '1024534659880':{carton:[200,51,32,21.2,11.2],tiers:[[1,5],[400,4.8]]},
+ '1081091399519':{box:[10.5,9.5,4.2],g:90,tiers:[[1,20.5],[200,20],[1000,19]]},
+ '1071093379251':{box:[10,10,5],g:120,tiers:[[1,12.9],[12,12.7]],guess:'link không ghi kích thước hộp'},
+ '861032255699':{box:[8.8,8.8,3.3],g:188,tiers:[[1,45]]}
+};
+const rsOf=q=>RS[(String(q.url||'').match(/offer\/(\d+)/)||[])[1]];
+function packOf(q){
+  const r=rsOf(q);
+  if(r&&r.carton){ const [pcs,l,w,h,kg]=r.carton; return {pcs,dim:`${l}×${w}×${h}`,kg:Math.max(kg,l*w*h/5000)/pcs,bulky:l*w*h/5000>kg*1.2,level:'NCC báo',cls:'g'}; }
+  if(num(q.kg)&&q.qty&&q.unitVnd){
+    const pc=String(q.spec||'').match(/装箱数[:：]?\s*(\d+)|\/\s*(\d+)\s*PCS|(\d+)\s*(?:pcs|cái|lọ|items)\s*\/\s*(?:ctn|thùng)/i), pcs=pc?+(pc[1]||pc[2]||pc[3]):0;
+    const per=num(q.kg)/q.qty;
+    return {pcs:pcs||Math.max(1,Math.floor(25/per)),approx:!pcs,dim:'',kg:per,why:pcs?'':'số sp/thùng ước theo cân, tối đa 25 kg',level:'Theo số trên sheet',cls:'g'};
+  }
+  const note=String(q.note||''), m=note.match(/hộp\s*([\d,]+)\s*×\s*([\d,]+)\s*×\s*([\d,]+)\s*cm/i), n=note.match(/nặng\s*(\d+)\s*g/i);
+  const box=r?.box||(m?m.slice(1).map(qn):[4,4,12]), g=r?.g||(n?+n[1]:90);
+  const guess=r?r.guess:(!m||!n)?'chưa có số của xưởng, dùng mẫu hộp nhỏ':'';
+  const pcs=Math.max(1,Math.min(Math.floor(60*43*50*0.8/(box[0]*box[1]*box[2])),Math.floor(25000/(g*1.1))));
+  const vol=60*43*50/5000/pcs, act=g*1.1/1000;
+  return {pcs,dim:'60×43×50',kg:Math.max(act,vol),bulky:vol>act*1.2,level:guess?'Ước đoán':'Tính từ link 1688',cls:guess?'r':'a',why:[guess,r?.warn].filter(Boolean).join('; ')};
+}
+const tierPrice=(q,n)=>{ const t=rsOf(q)?.tiers; return t?t.filter(x=>n>=x[0]).pop()?.[1]??t[0][1]:null; };
+function priceFor(q,n){
+  const d=DESK[dKey(q)]||{}, m=String(q.note||'').match(/Giá trên link[^:]*:\D*?(\d+(?:,\d+)?)\s*¥/i);
+  return qn(d.price)||q.priceN||tierPrice(q,n)||(m?qn(m[1]):0);
+}
+function landed(q,n){
+  const price=priceFor(q,n); if(!price) return null;
+  const d=DESK[dKey(q)]||{}, dom=qn(d.dom??(q.dom||'30')), p=packOf(q);
+  const cuoc=q.country==='Tây Ban Nha'?p.kg*n*qn(d.rate||'13,68')*qn(QC.usd):p.kg*n*(qn(d.rate||String(num(sheetRate(q.country)?.rate)||''))+(q.country==='KSA'?5:0))*qn(QC.cny);
+  return Math.round(((n*price+dom)*qn(QC.cny)+cuoc)/n);
+}
+function riskOf(q){
+  const name=norm(q.name), all=norm(q.name+' '+q.note);
+  const bat=/bluetooth|co pin|un38|sac |loa /.test(all)&&!/khong pin/.test(all);
+  if(/anh sang do|vi dong|mu den led|laser/.test(name)) return {lv:'Cao',cls:'r',why:'Có thể bị EU coi là thiết bị y tế'+(bat?'; có pin':''),doc:'CE theo MDR (nếu là thiết bị y tế), an toàn điện/ánh sáng, UN38.3, MSDS',how:'Chưa đặt lô. Xin giấy tờ, hỏi người phụ trách pháp lý trước.',base:'⛔ Chưa mua'};
+  if(/supplement|capsule|glynac|urolithin|matcha|tra /.test(name)) return {lv:'Cao',cls:'r',why:'Thực phẩm / bổ sung: phải thông báo sản phẩm, nhãn tiếng TBN',doc:'COA, GMP, kiểm kim loại nặng và vi sinh',how:'Lấy mẫu kiểm nghiệm trước, nhãn riêng, đặt tối thiểu.',base:'⚠ Kiểm nghiệm trước'};
+  if(/cho be|tre em|em be/.test(name)) return {lv:'Cao',cls:'r',why:'Hàng cho em bé'+(bat?', có pin':''),doc:'EN71, CE, RoHS, UN38.3, MSDS',how:'Mua mẫu, kiểm an toàn rồi mới đặt lô.',base:'⚠ Xin giấy tờ trước'};
+  if(bat) return {lv:'Trung bình',cls:'a',why:'Hàng có pin: cước riêng, dễ lỗi, khó trả lại',doc:'CE (RED nếu Bluetooth), RoHS, UN38.3, MSDS',how:'Mua 2–3 mẫu trên 1688, thử, rồi đặt lô 100 qua tuyến nhận hàng pin.',base:'🧪 Mua mẫu trước'};
+  return {lv:'Thấp',cls:'g',why:'Hàng thường',doc:'Chất liệu; CE nếu dùng điện',how:'Mua hàng có sẵn trên 1688, lô test 100.',base:'✅ Test lô nhỏ'};
+}
+const BIZ=()=>({ads:28,ok:80,vat:21,lai:15,eur:30000,...(QC.biz||{})});
+const keepRate=()=>{ const b=BIZ(); return qn(b.ok)/100/(1+qn(b.vat)/100)-qn(b.ads)/100; };
+function verdict(q,cost){
+  const r=riskOf(q), sell=qn((QC.sell||{})[dKey(q)]), min=keepRate()-qn(BIZ().lai)/100;
+  let v=r.base, extra='';
+  if(/chưa nên test|không chọn/i.test(String(q.note||''))) v='✖ Không nên (đã phân tích)';
+  const ncc=rsOf(q)?.carton, kgSheet=num(q.kg)&&q.qty?num(q.kg)/q.qty:0;
+  const lech=ncc&&kgSheet&&kgSheet>1.5*Math.max(ncc[4],ncc[1]*ncc[2]*ncc[3]/5000)/ncc[0]?`Sheet ghi ${fn(num(q.kg),0)} kg cho ${fn(q.qty)} cái, cao hơn nhiều so với thùng NCC báo: kiểm lại giá đã báo`:'';
+  if(sell&&cost){ const lai=(keepRate()-cost/(sell*qn(BIZ().eur)))*100; extra=`lãi ước tính ${fn(lai,0)}%`; if(lai<qn(BIZ().lai)&&r.base!=='⛔ Chưa mua') v='✖ Không nên mua'; }
+  return {r,v,extra,lech,min:cost&&min>0?cost/min/qn(BIZ().eur):null};
+}
+const stratList=()=>DATA.quotes.filter(q=>TABS[q._key]&&q.name&&byTeam(q)&&(q.date?diff(today(),q.date)<=14&&diff(today(),q.date)>=0:q._key==='euQuote'&&isPending(q))&&(isPending(q)||q._key==='euQuote')).sort((a,b)=>(isPending(b)?1:0)-(isPending(a)?1:0)||(b.date||0)-(a.date||0)||a._row-b._row);
+function stratRows(){
+  const rows=stratList();
+  if(!rows.length) return '<div class="empty">Không có yêu cầu đang chờ.</div>';
+  const items=rows.map(q=>({q,p:packOf(q),c:[100,200,500].map(n=>landed(q,n))}));
+  items.forEach(x=>Object.assign(x,verdict(x.q,x.c[1])));
+  const count={}; items.forEach(x=>count[x.v]=(count[x.v]||0)+1);
+  return `<p>${Object.entries(count).map(([k,n])=>`<span class="tag">${k}: <b>${n}</b></span>`).join(' ')}</p>
+  <div class="scroll" style="max-height:none"><table class="qtable strat"><thead><tr><th>Sản phẩm / rủi ro</th><th>Đóng thùng</th><th class="n">Giá về đích (đ/sp)</th><th class="n">Giá bán (€)</th><th>Đề xuất và cách mua</th></tr></thead><tbody>${items.map(({q,p,c,r,v,extra,min,lech},i)=>{
+    const round=Math.ceil(100/p.pcs)*p.pcs, a=tierPrice(q,100), b=tierPrice(q,500), tips=[];
+    if(p.pcs>1&&!p.approx&&round!==100&&isPending(q)) tips.push(`Đặt ${fn(round)} cái cho tròn ${Math.ceil(100/p.pcs)} thùng`);
+    if(p.bulky) tips.push('Cước đang tính theo thể tích: xin đóng gói gọn hơn');
+    if(a&&b&&b<a) tips.push(`Từ 500 cái giá rẻ hơn ${fn((1-b/a)*100,0)}%`);
+    return `<tr><td style="min-width:200px"><b>${esc(q.name)}</b> ${link(q.url,'NCC')} <span class="tag">${isPending(q)?'đang chờ':'đã báo '+(q.unitVnd?fn(q.unitVnd)+' đ':'(chưa có giá trên sheet)')}</span><br><span class="tag ${r.cls}">Rủi ro ${r.lv.toLowerCase()}</span><br><span class="mut">${r.why}<br>Cần: ${r.doc}</span></td>
+    <td class="nw"><b>${p.approx?'&asymp; ':''}${fn(p.pcs)}</b> sp/thùng<br><span class="mut">${p.dim?p.dim+' cm · ':''}${fn(p.kg*1000,0)} g tính phí/sp</span><br><span class="tag ${p.cls}">${p.level}</span>${p.why?`<br><small class="mut" style="white-space:normal;display:block;max-width:170px">${p.why}</small>`:''}</td>
+    <td class="n nw">${[100,200,500].map((n,k)=>`<span class="mut">${n} ${p.pcs?'('+Math.ceil(n/p.pcs)+' thùng)':''}</span> <b>${c[k]?fn(c[k]):'–'}</b>`).join('<br>')}</td>
+    <td class="n nw"><span class="mut">tối thiểu</span> <b>${min?fn(min,1):'–'}</b><br><input inputmode="decimal" data-sell="${i}" value="${esc((QC.sell||{})[dKey(q)]||'')}" placeholder="giá bán dự kiến" style="width:120px"></td>
+    <td style="min-width:220px"><span class="big">${v}</span> ${extra?`<b>${extra}</b>`:''}<br>${r.how}${lech?`<br><b style="color:var(--red)">⚠ ${lech}.</b>`:''}${tips.length?`<br><span class="mut">Tối ưu: ${tips.join('; ')}.</span>`:''}</td></tr>`;}).join('')}</tbody></table></div>`;
+}
+const STEPS=[['Nhận yêu cầu','Day 0'],['Tìm nguồn, so ≥3 shop','Day 0'],['Tính giá, đánh giá rủi ro','Day 0'],['MKT duyệt giá','Day +1'],['Đặt hàng, trả tiền trước','Day +1'],['Theo dõi vận chuyển','Day +5–7'],['Nhận và kiểm số thực','Day +14–20'],['Chốt chi phí, đối chiếu','Day +20']];
+function strategyHtml(){
+  const b=BIZ(), inp=(k,l,w)=>`<label>${l}<input inputmode="decimal" data-biz="${k}" value="${esc(b[k])}" style="width:${w}px"></label>`;
+  return `<section class="panel">
+  <div class="panel-h"><b>Phân tích và đề xuất mua hàng</b><span class="mut">bản thảo · yêu cầu đang chờ và EU Global 14 ngày gần nhất</span></div>
+  <div class="flowsteps">${STEPS.map((s,i)=>`<div class="${i<3?'on':''} ${i===4?'pay':''}"><i>${i+1}</i>${s[0]}<small>${s[1]}</small></div>`).join('')}</div>
+  <p class="mut">Công ty bán online nên <b>trả tiền trước khi nhận hàng</b>: rủi ro phải được chặn ở bước 2–4. Trang này hỗ trợ bước 1–4.</p>
+  <p class="mut"><b>Đóng thùng khi xưởng chưa trả lời:</b> ① NCC báo (chốt được) → ② tính từ kích thước, cân trên link 1688 (báo tạm) → ③ ước đoán (chỉ để lọc sản phẩm). Công thức ②③: thùng 60×43×50 cm, đầy 80%, tối đa 25 kg; cước lấy số lớn hơn giữa cân thực và cân thể tích (chia 5000, cần hãng xác nhận).</p>
+  <div class="bar end noprint">${inp('ads','Chi phí ads (% giá bán)',60)}${inp('ok','Khách nhận hàng (%)',60)}${inp('vat','VAT (%)',50)}${inp('lai','Lãi mục tiêu (%)',50)}${inp('eur','Tỷ giá € (đ)',80)}</div>
+  <div id="stratOut">${stratRows()}</div>
+  <p class="mut">Giá chưa gồm thuế nhập khẩu, phí giao đến khách. Các % ở trên là giả định, cần MKT và kế toán xác nhận.</p>
+  </section>`;
+}
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.biz){ (QC.biz||={})[t.dataset.biz]=t.value; }
+  else if(t.dataset.sell!==undefined){ (QC.sell||={})[dKey(stratList()[+t.dataset.sell])]=t.value; }
+  else return;
+  saveQC(); document.getElementById('stratOut').innerHTML=stratRows();
 });
 RENDER.todo=renderTodo;
 RENDER.kpi=renderKpi;
@@ -1460,7 +1561,7 @@ RENDER.quote=()=>{
     ['Đã báo lần trước',q=>{const p=lastQuote(q.name,q.country==='Tây Ban Nha'?'TBN':q.country); return p?`${fn(p.unitVnd)}<br><span class="mut">${fd(p.date)}</span>`:'–';},'n',q=>{const p=lastQuote(q.name,q.country); return p&&Math.round(p.unitVnd);}],
     ['',q=>`<button class="btn" data-fill="${DATA.quotes.indexOf(q)}">Tính giá ↑</button>`,'',()=>'']];
   if(MKT_MODE) return quickCard()+requestHtml();
-  return `${deskHtml()}${quickCard()}
+  return `${strategyHtml()}${deskHtml()}${quickCard()}
     ${h3(1,'Đang chờ báo giá',`${pending.length} yêu cầu chưa xong (mọi thời gian). Bấm "Tính giá" để điền sẵn vào ô tính.`)}${tbl(pendCols,pending,'Đang chờ báo giá')}
     <div class="kpis" style="margin-top:14px">${kpi('Yêu cầu trong kỳ',rows.length,'dòng',r.label)}${kpi('Đã báo giá',rows.filter(q=>q.status==='Đã báo giá').length,'dòng','','g')}${kpi('Trả lời ≤5 giờ',timed.length?fn(fast.length/timed.length*100):'–',timed.length?'%':'',`${fast.length}/${timed.length} dòng đo được`)}${kpi('Chưa ghi trạng thái',rows.filter(q=>q.status==='Chưa ghi trạng thái').length,'dòng','')}</div>
     ${h3(2,'Lịch sử check giá',F.period==='all'?'tất cả thời gian':r.label+' (đổi Kỳ để xem thêm)')}${tbl(cols,rows,'Check giá')}`;
