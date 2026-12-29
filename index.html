@@ -1531,6 +1531,7 @@ function qlCard(){
   <label>Nước đến<span class="checks">${Object.entries(MARKETS).map(([m,v])=>`<span><input type="checkbox" data-q1m="${m}" ${QL.mk[m]?'checked':''}> ${v.label}</span>`).join('')}</span></label></div>
   <details data-open="ncc" ${OPEN.ncc?'open':''}><summary>NCC đã báo quy cách thùng? Nhập vào đây</summary><div class="bar end">${f('n','Số sp / thùng','',90)}${f('ct','Thùng (cm)','D×R×C',120)}${f('ckg','Kg / thùng','',80)}</div></details>
   ${bmHelp()}
+  ${skuPick()}
   <div id="q1out">${qlOut()}</div>
   </section>`;
 }
@@ -1616,14 +1617,21 @@ function cartonCell(q){
 }
 const cartonText=q=>{ const c=cartonOf(q); return c?[c.pcs?c.pcs+' sp/thùng':'',c.ct?dimStr(c.ct)+' cm':'',c.kg?c.kg+' kg':'',c.from].filter(Boolean).join(', '):''; };
 /* ===== Nút một chạm: lấy số từ trang 1688 đang mở ===== */
-/* Chạy trên trang 1688 (người dùng bấm trên thanh dấu trang), chỉ gửi phần giá và quy cách sang báo cáo.
-   Dữ liệu nằm sau dấu # nên không gửi lên máy chủ nào. */
+/* Chạy trên trang 1688. Đọc dữ liệu gốc của trang (window.context) nên trang có đang được dịch cũng không sai.
+   Chỉ gửi link, giá, cân, kích thước từng mẫu; dữ liệu nằm sau dấu # nên không gửi lên máy chủ nào. */
 function grab1688(base){
-  const t=document.body.innerText, i=t.search(/[¥￥]/), k=t.indexOf('商品件重尺');
-  if(i<0){ alert('Không thấy giá trên trang này. Mở đúng trang sản phẩm 1688 rồi bấm lại.'); return; }
-  let d=t.slice(Math.max(0,i-30),i+300); if(k>=0) d+=' '+t.slice(k,k+500);
-  (t.match(/(装箱数|箱规|外箱|毛重|彩盒尺寸|包装尺寸|单个重量|单套重量)[^\n]{0,50}\n?[^\n]{0,30}/g)||[]).slice(0,8).forEach(x=>d+=' '+x);
-  window.open(base+'#1688='+encodeURIComponent(JSON.stringify({u:location.href.split('?')[0],t:d.slice(0,2500)})),'_blank');
+  const d=window.context&&window.context.result&&window.context.result.data;
+  const j=(((d||{}).Root||{}).fields||{}).dataJson||{};
+  const map=(j.skuModel||{}).skuInfoMap||{};
+  const ranges=((((j.orderParamModel||{}).orderParam||{}).skuParam||{}).skuRangePrices)||[];
+  const pack=(((((d||{}).productPackInfo||{}).fields||{}).pieceWeightScale||{}).pieceWeightScaleInfo)||[];
+  const byId={}; Object.keys(map).forEach(k=>{ byId[map[k].skuId]={n:k,p:+map[k].price||0}; });
+  const low=ranges.length?Math.min.apply(null,ranges.map(r=>+r.price)):0;
+  let sku=pack.map(x=>({n:(byId[x.skuId]||{}).n||[x.sku1,x.sku2].filter(Boolean).join(' '),p:(byId[x.skuId]||{}).p||low,g:+x.weight||0,l:+x.length||0,w:+x.width||0,h:+x.height||0}));
+  if(!sku.length) sku=Object.keys(map).map(k=>({n:k,p:+map[k].price||low}));
+  if(!sku.length&&low) sku=[{n:'',p:low}];
+  if(!sku.length){ alert('Chưa đọc được trang này. Mở đúng trang sản phẩm detail.1688.com, chờ tải xong rồi bấm lại.'); return; }
+  window.open(base+'#1688='+encodeURIComponent(JSON.stringify({u:location.href.split('?')[0],sku:sku.slice(0,40)})),'_blank');
 }
 const bmHref=()=>'javascript:'+encodeURIComponent(`(${grab1688.toString()})(${JSON.stringify(location.origin+location.pathname)})`);
 function bmHelp(){
@@ -1633,15 +1641,27 @@ function bmHelp(){
   <li>Từ nay: mở trang sản phẩm 1688 → bấm <b>📥 Gửi sang báo giá</b> → báo cáo mở ra với số đã điền.</li></ol>
   <p class="mut">Vì sao chỉ dán link thì không ra: 1688 không cho trang khác đọc nội dung của nó, nên phải lấy số ngay trên trang 1688 (bằng nút này, hoặc Ctrl+A rồi Ctrl+C ở bước ②).</p></details>`;
 }
+/* Trang 1688 có nhiều mẫu: cho chọn đúng mẫu cần báo giá */
+function skuPick(){
+  if(!QL.skus||QL.skuUrl!==QL.url) return '';
+  return `<p><label><b>Chọn đúng mẫu (${QL.skus.length} mẫu trên trang)</b> <select id="qlSku" style="max-width:100%">${QL.skus.map((s,i)=>`<option value="${i}" ${+QL.si===i?'selected':''}>${esc(s.n||'mẫu '+(i+1))} · ${s.p?vnum(s.p)+' ¥':'chưa có giá'}${s.g?' · '+vnum(s.g)+' g':''}</option>`).join('')}</select></label></p>`;
+}
+function useSku(i){
+  const s=QL.skus&&QL.skus[i]; if(!s) return;
+  Object.assign(QL,{si:i,price:s.p?vnum(s.p):'',g:s.g?String(s.g):'',box:s.l&&s.w&&s.h?dimStr([s.l,s.w,s.h]):'',n:'',ct:'',ckg:''});
+}
+function keepRead(){
+  const id=offerNo(QL.url), g=qn(QL.g), box=String(QL.box||'').split(/[×x*]/).map(qn).filter(Boolean), price=qn(QL.price);
+  if(id&&(g||box.length===3)){ READ[id]={g:g||0,box:box.length===3?box:null,tiers:price?[[1,price]]:null}; store.set('read1688',JSON.stringify(READ)); }
+}
+document.addEventListener('change',e=>{ if(e.target.id!=='qlSku') return; useSku(+e.target.value); qlSave(); keepRead(); render(); });
 function takeHash(){
   if(!location.hash.startsWith('#1688=')) return;
   try{
-    const d=JSON.parse(decodeURIComponent(location.hash.slice(6)));
-    Object.assign(QL,{url:String(d.u||''),raw:String(d.t||'')}); qlFill(parse1688(QL.raw));
-    qlSave();
-    const id=offerNo(QL.url), g=qn(QL.g), box=String(QL.box||'').split(/[×x*]/).map(qn).filter(Boolean), price=qn(QL.price);
-    if(id&&(g||box.length===3)){ READ[id]={g:g||0,box:box.length===3?box:null,tiers:price?[[1,price]]:null}; store.set('read1688',JSON.stringify(READ)); }
-    view='quote'; QTAB='link'; store.set('qtab',QTAB); if(DATA) render();
+    const d=JSON.parse(decodeURIComponent(location.hash.slice(6))), url=String(d.u||'');
+    if(Array.isArray(d.sku)){ Object.assign(QL,{url,raw:'',skuUrl:url,skus:d.sku}); useSku(0); }
+    else { Object.assign(QL,{url,raw:String(d.t||''),skus:null}); qlFill(parse1688(QL.raw)); }
+    qlSave(); keepRead(); view='quote'; QTAB='link'; store.set('qtab',QTAB); if(DATA) render();
   }catch{ alert('Không đọc được dữ liệu từ trang 1688. Dùng cách Ctrl+A, Ctrl+C.'); }
   history.replaceState(null,'',location.pathname+location.search);
 }
