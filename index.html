@@ -540,7 +540,7 @@ function build(raw){
   for(const k in tabDates) tabDates[k].sort((a,b)=>a[0]-b[0]);
   const rowDate=(key,row)=>{ let d=null; for(const [r,v] of tabDates[key]||[]){ if(r>row) break; d=v; } return d; };
   const mineNow=x=>{ const d=dateOf(x)||rowDate(x._key??x.key,x._row??x.row); return !d||d>=START; };
-  return {allLots:lots,lots:lots.filter(mineNow),quotes:quotes.filter(mineNow),payments:payments.filter(mineNow),warns:uniqueWarns.filter(mineNow),missing};
+  return {allLots:lots,lots:lots.filter(mineNow),quotes:quotes.filter(mineNow).filter(q=>!(q.team==='Zen 8'&&q.status==='Chưa ghi trạng thái'))/* dòng Zen 8 chưa ghi trạng thái là của người khác */,payments:payments.filter(mineNow),warns:uniqueWarns.filter(mineNow),missing};
 }
 
 /* ================= GIAO DIỆN ================= */
@@ -1514,7 +1514,7 @@ function qlCard(){
   const f=(k,l,ph,w)=>`<label>${l}<input data-q1="${k}" value="${esc(QL[k]??'')}" placeholder="${ph}" style="width:${w}px;max-width:100%"></label>`;
   const id=qlOfferId(QL.url), known=id&&RS[id];
   return `<section class="panel noprint" id="q1">
-  <div class="panel-h"><b>Báo giá nhanh từ link 1688</b><span class="spacer"></span><button class="btn" id="qlClear">Sản phẩm khác</button></div>
+  <div class="panel-h"><b>Tính giá nhanh</b><span class="spacer"></span><button class="btn" id="qlClear">Sản phẩm khác</button></div>
   <div class="q1top"><label>① Dán link 1688<input data-q1="url" value="${esc(QL.url||'')}" placeholder="https://detail.1688.com/offer/…"></label>
   <label>② Mở link, bấm Ctrl+A rồi Ctrl+C, dán vào đây (hoặc dán tin NCC trả lời)<textarea data-q1="raw" rows="2" placeholder="Dán nội dung trang…">${esc(QL.raw||'')}</textarea></label></div>
   <p class="mut">${QL.url&&!QL.raw&&!known?`Trang báo cáo không tự mở được 1688. ${link(QL.url,'Mở link')} rồi làm bước ②.`:known&&!QL.raw?'Link này đã được đọc sẵn (28/12).':'Kiểm lại các số bên dưới, sai thì sửa trực tiếp.'}</p>
@@ -1555,10 +1555,10 @@ document.addEventListener('click',e=>{
 /* ===== Chia mục Check giá + đóng thùng cho từng yêu cầu ===== */
 let QTAB=store.get('qtab')||'desk';
 function qtabsHtml(hist){
-  const tabs=[['desk',`Yêu cầu của MKT đang chờ (${deskRows().length})`],['link','Tính thử link ngoài sheet'],['find','Tra giá đã báo'],['hist','Lịch sử check giá']];
+  const tabs=[['desk',`Yêu cầu của MKT đang chờ (${deskRows().length})`],['link','Tính giá nhanh'],['find','Tra giá đã báo'],['hist','Lịch sử check giá']];
   const body={desk:()=>deskHtml(),link:()=>qlCard(),find:()=>`<section class="panel noprint"><input data-find value="${esc(QC.find||'')}" placeholder="🔍 Tên sản phẩm…" style="max-width:420px;width:100%"><div id="findOut">${findResult()}</div></section>`,hist:()=>hist};
   if(!body[QTAB]) QTAB='desk';
-  return `<div class="qtabs noprint">${tabs.map(([k,l])=>`<button data-qtab="${k}" class="${k===QTAB?'on':''}">${l}</button>`).join('')}</div><p class="mut noprint">${QTAB==='desk'?'Sản phẩm MKT <b>đã gửi trên sheet</b>: tính xong thì lưu hoặc chép về đúng dòng.':QTAB==='link'?'Sản phẩm <b>chưa có trên sheet</b> (bạn tự tìm, hỏi thử). Cùng một cách tính với mục Yêu cầu.':''}</p>${body[QTAB]()}`;
+  return `<div class="qtabs noprint">${tabs.map(([k,l])=>`<button data-qtab="${k}" class="${k===QTAB?'on':''}">${l}</button>`).join('')}</div><p class="mut noprint">${QTAB==='desk'?'Sản phẩm MKT <b>đã gửi trên sheet</b>: tính xong thì lưu hoặc chép về đúng dòng.':QTAB==='link'?'Dán nội dung trang 1688 (hoặc tự nhập số) để ra giá.':''}</p>${body[QTAB]()}`;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-qtab]'); if(!b) return;
