@@ -1313,55 +1313,18 @@ function packCell(q){
 function deskHtml(){
   const rows=deskRows(); window.DROWS=rows;
   const inp=(q,i,k,w)=>`<input inputmode="decimal" data-d="${i}.${k}" value="${esc(dVals(q)[k])}" style="width:${w}px">`;
-  return `<section class="panel noprint"><div class="panel-h"><b>Yêu cầu đang chờ (${rows.length})</b><span class="mut">gồm đang xử lý và chưa ghi trạng thái · hệ thống tự tính và chốt NCC rẻ nhất, bạn chỉ duyệt · số nhập được giữ lại trên máy này</span></div>
+  return `<section class="panel noprint"><div class="panel-h"><b>Yêu cầu đang chờ (${rows.length})</b><span class="mut">gồm đang xử lý và chưa ghi trạng thái · sửa số là ra đơn giá · số nhập được giữ lại trên máy này</span></div>
   <label class="mut"><input type="checkbox" id="dold" ${DOLD?'checked':''}> Hiện cả ${deskAll().filter(q=>!isRecent(q)).length} dòng cũ chưa xong</label>
-  ${rows.length?`<div class="scroll"><table class="qtable"><thead><tr><th>Sản phẩm</th><th class="n">Hệ thống chốt (đ/sp)</th><th>Đóng thùng</th><th>Cân 1 sp / hộp</th><th>SL</th><th>Giá ¥</th><th>Ship ¥</th><th>Cước/kg</th><th>Cân nặng cả lô</th><th></th></tr></thead><tbody>${rows.map((q,i)=>`<tr>
+  ${rows.length?`<div class="scroll"><table class="qtable"><thead><tr><th>Sản phẩm</th><th>Đóng thùng</th><th>Cân 1 sp / hộp</th><th>SL</th><th>Giá ¥</th><th>Ship ¥</th><th>Cước/kg</th><th>Cân nặng cả lô</th><th class="n">Đơn giá (đ)</th><th></th></tr></thead><tbody>${rows.map((q,i)=>`<tr>
     <td style="min-width:220px"><b>${esc(q.name)}</b> ${src(q)} ${link(q.url,'NCC')}${linkTag(q)}<br><span class="tag">${esc(q.country)}</span> ${/bluetooth|sac|co pin|un38|led /.test(norm(q.name+' '+q.note))&&!/khong pin/.test(norm(q.note))?'<span class="tag a">có pin: hỏi cước</span>':''} <span class="mut">${q.team} · ${fd(q.date)} · ${q.status}</span>${q.cls||q.note?`<details><summary>Yêu cầu / ghi chú</summary><p class="mut">${esc([q.cls,q.note].filter(Boolean).join(' — '))}</p></details>`:''}</td>
-    <td class="n" id="dout${i}" style="min-width:170px">${pickHtml(q,i)}</td><td style="min-width:170px"><div id="dpack${i}">${packCell(q)}</div>${offerNo(q.url)?`<button class="btn" data-bind="${i}">Sửa quy cách thùng</button>`:''}</td><td class="nw">${inp(q,i,'g',70)} g<br><input data-d="${i}.dim" value="${esc(dVals(q).dim)}" placeholder="D×R×C cm" style="width:100px"></td><td>${inp(q,i,'qty',60)}</td><td>${inp(q,i,'price',60)}</td><td>${inp(q,i,'dom',50)}</td><td>${inp(q,i,'rate',55)}<br><span class="mut">${dVals(q).eu?'$':'¥'}</span></td><td class="nw" id="dw${i}">${dWeight(q)}</td>
-    
-    <td class="nw"><button class="btn primary" data-save="${i}">Duyệt & lưu</button><br><button class="btn" data-dcopy="${i}">Chép</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Không còn yêu cầu nào đang chờ.</div>'}
+    <td style="min-width:170px"><div id="dpack${i}">${packCell(q)}</div>${offerNo(q.url)?`<button class="btn" data-bind="${i}">Sửa quy cách thùng</button>`:''}</td><td class="nw">${inp(q,i,'g',70)} g<br><input data-d="${i}.dim" value="${esc(dVals(q).dim)}" placeholder="D×R×C cm" style="width:100px"></td><td>${inp(q,i,'qty',60)}</td><td>${inp(q,i,'price',60)}</td><td>${inp(q,i,'dom',50)}</td><td>${inp(q,i,'rate',55)}<br><span class="mut">${dVals(q).eu?'$':'¥'}</span></td><td class="nw" id="dw${i}">${dWeight(q)}</td>
+    <td class="n" id="dout${i}">${dOut(q)}</td>
+    <td class="nw"><button class="btn primary" data-save="${i}">Lưu vào sheet</button><br><button class="btn" data-dcopy="${i}">Chép</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Không còn yêu cầu nào đang chờ.</div>'}
   <details data-open="wa" ${OPEN.wa?'open':''}><summary>Kết nối để ghi thẳng vào sheet (làm 1 lần)</summary>
     <p class="mut">Cài file <b>GhiSheet-WebApp.gs</b> vào sheet của từng team, rồi dán link web app và mã bí mật vào đây. Chỉ lưu trên trình duyệt này.</p>
     <div class="bar end">${[['zenBuy','Zen 8'],['xBuy','Team X'],...(FILES.euBuy?[['euBuy','EU Global']]:[])].map(([f,l])=>`<label>Link web app ${l}<input data-wa="${f}" value="${esc(WA[f]||'')}" placeholder="https://script.google.com/macros/s/…/exec" style="width:300px;max-width:100%"></label>`).join('')}<label>Mã bí mật<input type="password" data-wa="key" value="${esc(WA.key||'')}" style="width:140px"></label></div></details>
   </section>`;
 }
-/* ===== Tự chốt NCC: mỗi yêu cầu có thể có nhiều link, hệ thống tính từng link và chọn đơn giá về kho thấp nhất ===== */
-let CAND={}; try{ CAND=JSON.parse(store.get('cand1')||'{}'); }catch{}
-let TARGET=null; try{ TARGET=JSON.parse(store.get('target1')||'null'); }catch{}
-const saveCand=()=>{ store.set('cand1',JSON.stringify(CAND)); store.set('target1',JSON.stringify(TARGET)); };
-/* NCC khác: không dùng quy cách, giá, ship của dòng sheet (là số của NCC cũ) */
-const altQ=(q,u)=>({...q,_key:'alt',url:u,spec:'',priceN:0,kg:'',dom:'',name:q.name+' ['+offerNo(u)+']',alt:true});
-const offersOf=q=>[q,...(CAND[dKey(q)]||[]).filter(u=>offerNo(u)!==offerNo(q.url)).map(u=>altQ(q,u))];
-function pickNcc(q){
-  const all=offersOf(q).map(c=>({c,r:dCalc(c)})), ok=all.filter(x=>x.r).sort((a,b)=>a.r.unit-b.r.unit), best=ok[0]||null;
-  const red=[], warn=[], t=norm(q.name);
-  if(q.country==='UAE'&&/vien nang|vien uong|thuoc uong|capsule/.test(t)) red.push('viên nang / thuốc không gửi được đi UAE');
-  if(!best) red.push('thiếu giá hoặc cân, hộp');
-  else{
-    if(ok.length<3) warn.push(`mới so ${ok.length}/3 NCC`);
-    if(all.length>ok.length) warn.push(`${all.length-ok.length} link chưa đủ số`);
-    if(deskPack(best.c).cls==='a') warn.push('cân, thùng đang ước tính');
-    const share=1-(best.r.qty*best.r.price+best.r.dom)*qn(QC.cny)/best.r.total;
-    if(share>0.5) warn.push(`cước chiếm ${Math.round(share*100)}% giá`);
-    if(ok.length>=3&&best.r.unit<0.7*ok[Math.floor(ok.length/2)].r.unit) warn.push('rẻ bất thường: kiểm đúng mẫu');
-    if(/bluetooth|sac|co pin|un38|led /.test(norm(q.name+' '+q.note))&&!/khong pin/.test(norm(q.note))) warn.push('có pin: hỏi cước');
-  }
-  return {all,ok,best,red,warn};
-}
-function pickHtml(q,i){
-  const p=pickNcc(q), b=p.best, own=p.all[0].r;
-  const tag=p.red.length?'<span class="tag r">Chặn</span>':p.warn.length?'<span class="tag a">Cần bạn duyệt</span>':'<span class="tag g">Đủ số</span>';
-  const gain=b&&b.c.alt&&own?`<br><small class="mut">rẻ hơn link trong sheet ${fn(own.unit-b.r.unit)} đ/sp</small>`:'';
-  return `${b?`<span class="big">${fn(b.r.unit)}</span><br><b>${b.c.alt?link(b.c.url,'NCC mới được chọn'):offerNo(q.url)?link(q.url,'NCC trong sheet'):'số trên sheet'}</b>${gain}`:''}<br>${tag}${[...p.red,...p.warn].map(w=>`<br><small style="color:var(--red)">${w}</small>`).join('')}`
-    +`<br><button class="btn" data-addncc="${i}">+ So thêm NCC</button>${p.all.length>1?`<br><button class="btn" data-clrncc="${i}">Xóa ${p.all.length-1} link đã thêm</button>`:''}`;
-}
-const targetNote=()=>TARGET?`<p class="noprint" style="padding:8px 10px;border-radius:8px;background:#fff4e0"><b>Đang gom NCC cho "${esc(TARGET.name)}"</b>: mở từng trang 1688 cùng sản phẩm, bấm <b>📥 Gửi sang báo giá</b>, chọn đúng mẫu. Hệ thống tự tính và chốt nhà rẻ nhất. <button class="btn" id="targetDone">Xong, xem kết quả</button></p>`:'';
-document.addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.addncc!==undefined){ const q=DROWS[+b.dataset.addncc]; TARGET={key:dKey(q),name:q.name.slice(0,60),own:offerNo(q.url)||''}; saveCand(); render(); window.scrollTo(0,0); }
-  else if(b.dataset.clrncc!==undefined){ delete CAND[dKey(DROWS[+b.dataset.clrncc])]; saveCand(); render(); }
-  else if(b.id==='targetDone'){ TARGET=null; saveCand(); QTAB='desk'; store.set('qtab',QTAB); render(); }
-});
 /* Gửi yêu cầu mới (dùng cho MKT) */
 function requestHtml(){
   const teams=[['zQuote','Zen 8'],['xQuote','Team X'],...(TABS.euQuote?[['euQuote','EU Global']]:[])];
@@ -1382,18 +1345,18 @@ async function waPost(tabKey,body,btn){
 }
 document.addEventListener('input',e=>{
   const t=e.target;
-  if(t.dataset.d){ const [i,k]=t.dataset.d.split('.'), q=DROWS[+i]; setDesk(q,k,t.value); document.getElementById('dout'+i).innerHTML=pickHtml(q,+i); document.getElementById('dpack'+i).innerHTML=packCell(q); document.getElementById('dw'+i).innerHTML=dWeight(q); }
+  if(t.dataset.d){ const [i,k]=t.dataset.d.split('.'), q=DROWS[+i]; setDesk(q,k,t.value); document.getElementById('dout'+i).innerHTML=dOut(q); document.getElementById('dpack'+i).innerHTML=packCell(q); document.getElementById('dw'+i).innerHTML=dWeight(q); }
   else if(t.dataset.wa){ WA[t.dataset.wa]=t.value.trim(); store.set('wa',JSON.stringify(WA)); }
 });
 document.addEventListener('change',e=>{ if(e.target.id==='dold'){ DOLD=e.target.checked; render(); } });
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.bind!==undefined){ QL.url=DROWS[+b.dataset.bind].url; QL.skus=null; QTAB='link'; store.set('qtab',QTAB); OPEN.ncc=true; syncQL(); qlSave(); render(); }
-  else if(b.dataset.dcopy!==undefined){ const r=pickNcc(DROWS[+b.dataset.dcopy]).best?.r; if(!r) return alert('Nhập đủ giá và cân nặng trước.');
+  else if(b.dataset.dcopy!==undefined){ const r=dCalc(DROWS[+b.dataset.dcopy]); if(!r) return alert('Nhập đủ giá và cân nặng trước.');
     putClipboard([vnum(r.qty),'',vnum(r.price),vnum(+r.kg.toFixed(2)),vnum(r.dom),vnum(r.rate),r.total,r.unit].join('\t'),b); }
   else if(b.dataset.save!==undefined){
-    const q=DROWS[+b.dataset.save], p=pickNcc(q), r=p.best?.r; if(p.red.length||!r) return alert('Chưa duyệt được: '+p.red.join('; '));
-    if(!confirm(`Ghi giá ${fn(r.unit)} đ/sp cho "${q.name}" vào dòng ${q._row} và đổi trạng thái thành Done?\n\nTrước khi duyệt: đã hỏi NCC còn hàng và ngày gửi chưa?${p.warn.length?'\nCảnh báo: '+p.warn.join('; '):''}${p.best.c.alt?'\nGiá này của NCC mới, nhớ đổi link trên sheet: '+p.best.c.url:''}`)) return;
+    const q=DROWS[+b.dataset.save], r=dCalc(q); if(!r) return alert('Nhập đủ giá và cân nặng trước.');
+    if(!confirm(`Ghi giá ${fn(r.unit)} đ/sp cho "${q.name}" vào dòng ${q._row} và đổi trạng thái thành Done?`)) return;
     if(await waPost(q._key,{action:'save',row:q._row,name:q.name,qty:r.qty,price:r.price,kg:+r.kg.toFixed(2),dom:r.dom,rate:r.rate,total:r.total,unit:r.unit},b)) setTimeout(load,1500);
   } else if(b.id==='rqSend'){
     const v=Object.fromEntries([...document.querySelectorAll('[data-rq]')].map(x=>[x.dataset.rq,x.value.trim()]));
@@ -1646,7 +1609,7 @@ function qtabsHtml(hist){
   const tabs=[['desk',`Yêu cầu của MKT đang chờ (${deskRows().length})`],['link','Tính giá nhanh'],['find','Tra giá đã báo'],['hist','Lịch sử check giá']];
   const body={desk:()=>deskHtml(),link:()=>qlCard(),find:()=>`<section class="panel noprint"><input data-find value="${esc(QC.find||'')}" placeholder="🔍 Tên sản phẩm…" style="max-width:420px;width:100%"><div id="findOut">${findResult()}</div></section>`,hist:()=>hist};
   if(!body[QTAB]) QTAB='desk';
-  return `<div class="qtabs noprint">${tabs.map(([k,l])=>`<button data-qtab="${k}" class="${k===QTAB?'on':''}">${l}</button>`).join('')}</div>${targetNote()}<p class="mut noprint">${QTAB==='desk'?'Sản phẩm MKT <b>đã gửi trên sheet</b>: tính xong thì lưu hoặc chép về đúng dòng.':QTAB==='link'?'Dán nội dung trang 1688 (hoặc tự nhập số) để ra giá.':''}</p>${body[QTAB]()}`;
+  return `<div class="qtabs noprint">${tabs.map(([k,l])=>`<button data-qtab="${k}" class="${k===QTAB?'on':''}">${l}</button>`).join('')}</div><p class="mut noprint">${QTAB==='desk'?'Sản phẩm MKT <b>đã gửi trên sheet</b>: tính xong thì lưu hoặc chép về đúng dòng.':QTAB==='link'?'Dán nội dung trang 1688 (hoặc tự nhập số) để ra giá.':''}</p>${body[QTAB]()}`;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-qtab]'); if(!b) return;
@@ -1740,7 +1703,7 @@ function takeHash(){
     const d=JSON.parse(decodeURIComponent(location.hash.slice(6))), url=String(d.u||'');
     if(Array.isArray(d.sku)){ Object.assign(QL,{url,raw:'',skuUrl:url,skus:d.sku}); useSku(0); }
     else { Object.assign(QL,{url,raw:String(d.t||''),skus:null}); qlFill(parse1688(QL.raw)); }
-    qlSave(); keepRead(); if(TARGET&&offerNo(QL.url)&&offerNo(QL.url)!==TARGET.own){ const l=CAND[TARGET.key]||[]; if(!l.some(u=>offerNo(u)===offerNo(QL.url))) CAND[TARGET.key]=[...l,QL.url]; saveCand(); } view='quote'; QTAB='link'; store.set('qtab',QTAB); if(DATA) render();
+    qlSave(); keepRead(); view='quote'; QTAB='link'; store.set('qtab',QTAB); if(DATA) render();
   }catch{ alert('Không đọc được dữ liệu từ trang 1688. Dùng cách Ctrl+A, Ctrl+C.'); }
   history.replaceState(null,'',location.pathname+location.search);
 }
@@ -1862,7 +1825,7 @@ function findResult(){
   const rows=Object.values(best).sort((a,b)=>(b.date||0)-(a.date||0)).slice(0,12);
   if(!rows.length) return '<p><span class="tag a">Chưa có giá</span> Sang mục 2 để tính, hoặc gửi yêu cầu cho team mua hàng.</p>';
   const age=q=>q.date?diff(today(),q.date):999;
-  return `<table class="qtable"><thead><tr><th>Sản phẩm</th><th>Nước</th><th class="n">SL</th><th>Báo ngày</th><th></th></tr></thead><tbody>${rows.map(q=>`<tr><td>${esc(q.name)} ${link(q.url,'link')}</td><td>${esc(q.country)}</td><td class="n">${fn(q.qty)}</td><td class="n"><span class="big">${fn(q.unitVnd)}</span></td><td>${fd(q.date)} <span class="tag ${age(q)<=14?'g':'a'}">${age(q)<=14?'còn mới':'nên hỏi lại'}</span></td><td><button class="btn" data-fill="${DATA.quotes.indexOf(q)}">Tính lại</button></td></tr>`).join('')}</tbody></table>`;
+  return `<table class="qtable"><thead><tr><th>Sản phẩm</th><th>Nước</th><th class="n">SL</th><th class="n">Đơn giá (đ)</th><th>Báo ngày</th><th></th></tr></thead><tbody>${rows.map(q=>`<tr><td>${esc(q.name)} ${link(q.url,'link')}</td><td>${esc(q.country)}</td><td class="n">${fn(q.qty)}</td><td class="n"><span class="big">${fn(q.unitVnd)}</span></td><td>${fd(q.date)} <span class="tag ${age(q)<=14?'g':'a'}">${age(q)<=14?'còn mới':'nên hỏi lại'}</span></td><td><button class="btn" data-fill="${DATA.quotes.indexOf(q)}">Tính lại</button></td></tr>`).join('')}</tbody></table>`;
 }
 function quickResult(){
   const on=activeMarkets(), qty=qn(QC.qty), price=qn(QC.price);
