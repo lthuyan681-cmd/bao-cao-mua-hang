@@ -1238,7 +1238,43 @@ function weightHtml(p){
 }
 const tierOf=(r,qty)=>{ const t=r?.tiers; return t?(t.filter(x=>qty>=x[0]).pop()||t[0])[1]:null; };
 /* Số của nhà cung cấp (nếu đã có) */
+/* Một sản phẩm chỉ có một bộ số, dùng chung cho "Yêu cầu đang chờ" và "Tính giá nhanh".
+   Thứ tự: số sửa tay (giữ đến khi sheet đổi) > sheet > link 1688. */
+const deskSig=q=>[q.priceN,q.qty,q.dom,q.spec,q.url].join('|');
+function deskOf(q){ const d=DESK[dKey(q)]; return d&&(d._s===deskSig(q)||(d._s===undefined&&!q.spec&&!q.priceN))?d:{}; }
+function setDesk(q,k,v){ DESK[dKey(q)]={...deskOf(q),[k]:v,_s:deskSig(q)}; store.set('desk2',JSON.stringify(DESK)); }
+/* Cân và hộp của 1 sản phẩm ghi trong cột quy cách */
+function sheetUnit(sp){
+  const t=String(sp||'').replace(/\s+/g,' '), o={}, N='(\\d+(?:[.,]\\d+)?)', X='\\s*(?:cm|mm)?\\s*[x×*✘]\\s*';
+  const g=t.match(/(?:trọng lượng (?:mỗi hộp|mỗi sp|mỗi cái|1 sp|1 hộp|1 cái|đơn)|单个(?:毛)?重|单套重量)\D{0,12}?(\d+(?:[.,]\d+)?)\s*(?:g|克)/i);
+  if(g) o.g=+g[1].replace(',','.');
+  const b=t.match(new RegExp('(?:hộp màu(?: đơn)?|hộp đơn|kích thước hộp|彩盒尺寸|单个尺寸)\\D{0,8}?'+N+X+N+X+N,'i'));
+  if(b) o.box=b.slice(1,4).map(x=>+x.replace(',','.'));
+  return o;
+}
+const boundRow=()=>{ const id=offerNo(QL.url); return id&&DATA?deskAll().find(q=>offerNo(q.url)===id)||null:null; };
+function syncQL(){
+  const q=boundRow(); if(!q) return;
+  const v=dVals(q), c=deskNcc(q)||{};
+  Object.assign(QL,{price:v.price,g:v.g,box:v.dim,qty:String(v.qty),dom:String(v.dom),n:c.n?String(c.n):'',ct:c.ct?dimStr(c.ct):'',ckg:c.ckg?vnum(c.ckg):''});
+  if(v.eu) QL.mk={TBN:1};
+  if(c.n||c.ct) OPEN.ncc=true;
+}
+function boundNote(){
+  const q=boundRow();
+  return q?`<p style="padding:8px 10px;border-radius:8px;background:#eaf7ee"><b>Đang dùng chung số với dòng "${esc(q.name.slice(0,60))}"</b> ở mục Yêu cầu của MKT: sửa ở đây thì dòng đó đổi theo.</p>`:'';
+}
 function deskNcc(q){
+  const d=deskOf(q), t=textCarton(q.spec);
+  const base=(t&&t.pcs?{n:t.pcs,ct:t.ct||null,ckg:t.kg||0}:null)||deskNccLink(q);
+  if(d.n===undefined&&d.ct===undefined&&d.ckg===undefined) return base;
+  const o={n:0,ct:null,ckg:0,...(base||{})};
+  if(d.n!==undefined) o.n=qn(d.n);
+  if(d.ct!==undefined) o.ct=dimArr(d.ct);
+  if(d.ckg!==undefined) o.ckg=qn(d.ckg);
+  return o.n||o.ct||o.ckg?o:null;
+}
+function deskNccLink(q){
   const r=rsOf(q), sp=String(q.spec||''), s=parse1688(sp);
   const c=imgOf(q); if(c&&c.pcs&&!c.doubt&&!c.note) return {n:c.pcs,ct:c.ct,ckg:c.kg};
   if(r&&r.carton){ const [n,l,w,h,kg]=r.carton; return {n,ct:[l,w,h],ckg:kg}; }
@@ -1249,15 +1285,15 @@ function deskNcc(q){
 function deskPack(q){
   const v=dVals(q), ncc=deskNcc(q);
   const p=boxCalc({g:qn(v.g),box:dimArr(v.dim),qty:qn(v.qty),...(ncc||{})});
-  return {...p,src:ncc?'NCC báo':rsOf(q)&&!rsOf(q).guess?'gợi ý theo link':'gợi ý',cls:ncc?'g':'a'};
+  return {...p,src:ncc?(ncc.n&&ncc.ct&&ncc.ckg?'NCC báo':'NCC báo một phần, còn lại gợi ý'):rsOf(q)&&!rsOf(q).guess?'gợi ý theo link':'gợi ý',cls:ncc?'g':'a'};
 }
 function dVals(q){
   // Không lấy số từ cột Note (MKT điền tay). Nguồn: số bạn sửa tay, sheet (cột giá, quy cách) và link 1688 đã đọc.
-  const d=DESK[dKey(q)]||{}, r=rsOf(q), s=parse1688(String(q.spec||''));
+  const d=deskOf(q), r=rsOf(q), s=parse1688(String(q.spec||'')), u=sheetUnit(q.spec);
   const eu=q.country==='Tây Ban Nha', last=eu?null:sheetRate(q.country), qty=d.qty??(q.qty||100);
-  const g=r?.g||qn(s.g)||(num(q.kg)&&q.qty?Math.round(num(q.kg)*1000/q.qty):0);
-  const box=r?.box||s.box||null, t=tierOf(r,qn(qty));
-  return {qty, price:d.price??(q.priceN?String(q.priceN).replace('.',','):t?vnum(t):''), g:d.g??(g?vnum(g):''), dim:d.dim??(box?dimStr(box):''), dom:d.dom??(q.dom||'30'),
+  const g=u.g||r?.g||qn(s.g)||(num(q.kg)&&q.qty?Math.round(num(q.kg)*1000/q.qty):0);
+  const box=u.box||r?.box||s.box||null, t=tierOf(r,qn(qty));
+  return {qty, price:d.price??(q.priceN?String(q.priceN).replace('.',','):t?vnum(t):''), g:d.g??(g?vnum(g):''), dim:d.dim??(box?dimStr(box):''), dom:d.dom??(String(q.dom||'').trim()?vnum(num(q.dom)):'30'),
     rate:d.rate??(eu?'13,68':last?String(num(last.rate)).replace('.',','):''), eu, add:q.country==='KSA'?5:0};
 }
 function dCalc(q){
@@ -1281,7 +1317,7 @@ function deskHtml(){
   <label class="mut"><input type="checkbox" id="dold" ${DOLD?'checked':''}> Hiện cả ${deskAll().filter(q=>!isRecent(q)).length} dòng cũ chưa xong</label>
   ${rows.length?`<div class="scroll"><table class="qtable"><thead><tr><th>Sản phẩm</th><th>Đóng thùng</th><th>Cân 1 sp / hộp</th><th>SL</th><th>Giá ¥</th><th>Ship ¥</th><th>Cước/kg</th><th>Cân nặng cả lô</th><th class="n">Đơn giá (đ)</th><th></th></tr></thead><tbody>${rows.map((q,i)=>`<tr>
     <td style="min-width:220px"><b>${esc(q.name)}</b> ${src(q)} ${link(q.url,'NCC')}${linkTag(q)}<br><span class="tag">${esc(q.country)}</span> ${/bluetooth|sac|co pin|un38|led /.test(norm(q.name+' '+q.note))&&!/khong pin/.test(norm(q.note))?'<span class="tag a">có pin: hỏi cước</span>':''} <span class="mut">${q.team} · ${fd(q.date)} · ${q.status}</span>${q.cls||q.note?`<details><summary>Yêu cầu / ghi chú</summary><p class="mut">${esc([q.cls,q.note].filter(Boolean).join(' — '))}</p></details>`:''}</td>
-    <td style="min-width:170px" id="dpack${i}">${packCell(q)}</td><td class="nw">${inp(q,i,'g',70)} g<br><input data-d="${i}.dim" value="${esc(dVals(q).dim)}" placeholder="D×R×C cm" style="width:100px"></td><td>${inp(q,i,'qty',60)}</td><td>${inp(q,i,'price',60)}</td><td>${inp(q,i,'dom',50)}</td><td>${inp(q,i,'rate',55)}<br><span class="mut">${dVals(q).eu?'$':'¥'}</span></td><td class="nw" id="dw${i}">${dWeight(q)}</td>
+    <td style="min-width:170px"><div id="dpack${i}">${packCell(q)}</div>${offerNo(q.url)?`<button class="btn" data-bind="${i}">Sửa quy cách thùng</button>`:''}</td><td class="nw">${inp(q,i,'g',70)} g<br><input data-d="${i}.dim" value="${esc(dVals(q).dim)}" placeholder="D×R×C cm" style="width:100px"></td><td>${inp(q,i,'qty',60)}</td><td>${inp(q,i,'price',60)}</td><td>${inp(q,i,'dom',50)}</td><td>${inp(q,i,'rate',55)}<br><span class="mut">${dVals(q).eu?'$':'¥'}</span></td><td class="nw" id="dw${i}">${dWeight(q)}</td>
     <td class="n" id="dout${i}">${dOut(q)}</td>
     <td class="nw"><button class="btn primary" data-save="${i}">Lưu vào sheet</button><br><button class="btn" data-dcopy="${i}">Chép</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Không còn yêu cầu nào đang chờ.</div>'}
   <details data-open="wa" ${OPEN.wa?'open':''}><summary>Kết nối để ghi thẳng vào sheet (làm 1 lần)</summary>
@@ -1309,13 +1345,14 @@ async function waPost(tabKey,body,btn){
 }
 document.addEventListener('input',e=>{
   const t=e.target;
-  if(t.dataset.d){ const [i,k]=t.dataset.d.split('.'), q=DROWS[+i]; (DESK[dKey(q)]||={})[k]=t.value; store.set('desk2',JSON.stringify(DESK)); document.getElementById('dout'+i).innerHTML=dOut(q); document.getElementById('dpack'+i).innerHTML=packCell(q); document.getElementById('dw'+i).innerHTML=dWeight(q); }
+  if(t.dataset.d){ const [i,k]=t.dataset.d.split('.'), q=DROWS[+i]; setDesk(q,k,t.value); document.getElementById('dout'+i).innerHTML=dOut(q); document.getElementById('dpack'+i).innerHTML=packCell(q); document.getElementById('dw'+i).innerHTML=dWeight(q); }
   else if(t.dataset.wa){ WA[t.dataset.wa]=t.value.trim(); store.set('wa',JSON.stringify(WA)); }
 });
 document.addEventListener('change',e=>{ if(e.target.id==='dold'){ DOLD=e.target.checked; render(); } });
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.dcopy!==undefined){ const r=dCalc(DROWS[+b.dataset.dcopy]); if(!r) return alert('Nhập đủ giá và cân nặng trước.');
+  if(b.dataset.bind!==undefined){ QL.url=DROWS[+b.dataset.bind].url; QL.skus=null; QTAB='link'; store.set('qtab',QTAB); OPEN.ncc=true; syncQL(); qlSave(); render(); }
+  else if(b.dataset.dcopy!==undefined){ const r=dCalc(DROWS[+b.dataset.dcopy]); if(!r) return alert('Nhập đủ giá và cân nặng trước.');
     putClipboard([vnum(r.qty),'',vnum(r.price),vnum(+r.kg.toFixed(2)),vnum(r.dom),vnum(r.rate),r.total,r.unit].join('\t'),b); }
   else if(b.dataset.save!==undefined){
     const q=DROWS[+b.dataset.save], r=dCalc(q); if(!r) return alert('Nhập đủ giá và cân nặng trước.');
@@ -1332,6 +1369,7 @@ document.addEventListener('click',async e=>{
 let READ={}; try{ READ=JSON.parse(store.get('read1688')||'{}'); }catch{}
 const offerNo=u=>(String(u||'').match(/offer\/(\d+)/)||[])[1];
 function linkTag(q){
+  if(textCarton(q.spec)?.pcs||sheetUnit(q.spec).g) return '<br><span class="tag g">số NCC lấy từ cột quy cách trên sheet</span>';
   const id=offerNo(q.url), r=rsOf(q);
   if(!id) return '<br><span class="tag">chưa có link 1688</span>';
   if(!r) return '<br><span class="tag a">link chưa được đọc</span>';
@@ -1489,6 +1527,7 @@ function freightNote(m,r,goods,kg){
 function qlPrices(p){
   const bak={...QC};
   Object.assign(QC,{price:QL.price,qty:QL.qty,g:QL.g,perCtn:String(p.n),ckg:String(p.ckg),cl:String(p.ct[0]),cw:String(p.ct[1]),ch:String(p.ct[2]),dom:QL.dom,kg:vnum(p.charge),cat:QL.cat,pack:'',carrier:'',cjk:0,rate:{}});
+  const row=boundRow(); if(row){ const v=dVals(row), m=v.eu?'TBN':row.country; if(qn(v.rate)) QC.rate={[m]:v.rate}; }
   try{ return Object.keys(MARKETS).filter(m=>QL.mk[m]).map(m=>{ const r=routes(m)[0], goods=Math.round((qn(QL.qty)*qn(QL.price)+qn(QL.dom))*QC.cny); return {m,r,ban:banned(m),note:r?freightNote(m,r,goods,p.charge):''}; }); }
   finally{ Object.keys(QC).forEach(k=>delete QC[k]); Object.assign(QC,bak); }
 }
@@ -1519,6 +1558,7 @@ function qlFromUrl(u){
   qlFill(r?{price:tierOf(r,qn(QL.qty)),g:r.g,box:r.box,...(r.carton?{n:r.carton[0],ct:r.carton.slice(1,4),ckg:r.carton[4]}:{})}:{});
 }
 function qlCard(){
+  syncQL();
   const f=(k,l,ph,w)=>`<label>${l}<input data-q1="${k}" value="${esc(QL[k]??'')}" placeholder="${ph}" style="width:${w}px;max-width:100%"></label>`;
   const id=qlOfferId(QL.url), known=id&&RS[id];
   return `<section class="panel noprint" id="q1">
@@ -1531,7 +1571,7 @@ function qlCard(){
   <label>Nước đến<span class="checks">${Object.entries(MARKETS).map(([m,v])=>`<span><input type="checkbox" data-q1m="${m}" ${QL.mk[m]?'checked':''}> ${v.label}</span>`).join('')}</span></label></div>
   <details data-open="ncc" ${OPEN.ncc?'open':''}><summary>NCC đã báo quy cách thùng? Nhập vào đây</summary><div class="bar end">${f('n','Số sp / thùng','',90)}${f('ct','Thùng (cm)','D×R×C',120)}${f('ckg','Kg / thùng','',80)}</div></details>
   ${bmHelp()}
-  ${skuPick()}
+  ${boundNote()}${skuPick()}
   <div id="q1out">${qlOut()}</div>
   </section>`;
 }
@@ -1546,6 +1586,7 @@ function qlSet(t){
   if(t.dataset.q1m){ QL.mk[t.dataset.q1m]=t.checked?1:0; }
   else{
     const k=t.dataset.q1; QL[k]=t.value;
+    const row=k!=='url'&&k!=='raw'?boundRow():null; if(row&&['price','g','box','qty','dom','n','ct','ckg'].includes(k)) setDesk(row,k==='box'?'dim':k,t.value);
     if(k==='raw'||k==='url'){
       if(k==='raw') qlFill(parse1688(t.value));
       else{ QL.raw=''; qlFromUrl(t.value); }
@@ -1654,7 +1695,7 @@ function keepRead(){
   const id=offerNo(QL.url), g=qn(QL.g), box=String(QL.box||'').split(/[×x*]/).map(qn).filter(Boolean), price=qn(QL.price);
   if(id&&(g||box.length===3)){ READ[id]={g:g||0,box:box.length===3?box:null,tiers:price?[[1,price]]:null}; store.set('read1688',JSON.stringify(READ)); }
 }
-document.addEventListener('change',e=>{ if(e.target.id!=='qlSku') return; useSku(+e.target.value); qlSave(); keepRead(); render(); });
+document.addEventListener('change',e=>{ if(e.target.id!=='qlSku') return; useSku(+e.target.value); const row=boundRow(); if(row){ setDesk(row,'price',QL.price); setDesk(row,'g',QL.g); setDesk(row,'dim',QL.box); } qlSave(); keepRead(); render(); });
 function takeHash(){
   if(!location.hash.startsWith('#1688=')) return;
   try{
