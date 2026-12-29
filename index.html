@@ -1222,12 +1222,13 @@ function boxCalc({g,box,n,ct,ckg,qty}){
     if(rest){
       /* thùng lẻ: chọn cỡ thùng vừa đủ; nếu đang dùng cỡ thùng của NCC thì giữ nguyên cỡ đó */
       const d=fixed?ct:(box&&fitCarton(box,rest))||ct;
-      rows.push({name:whole?'Thùng lẻ':'Thùng',count:1,pcs:rest,ct:d,kg:ckg?r1(g?ckg-(n-rest)*g/1000:ckg*rest/n):weigh(rest),vol:vol1(d),own:!!ckg,same:fixed||!box});
+      rows.push({name:whole?'Thùng lẻ':'Thùng',count:1,pcs:rest,ct:d,kg:ckg?r1(g&&n*g<=ckg*1000?ckg-(n-rest)*g/1000:Math.max(ckg-1,0)*rest/n+Math.min(ckg,1)):weigh(rest),vol:vol1(d),own:!!ckg,same:fixed||!box});
     }
   }
+  const clash=ckg&&g&&n&&n*g>ckg*1000?`Lưu ý: ${fn(n)} sp × ${vnum(g)} g = ${fn(n*g/1000,1)} kg, nặng hơn thùng NCC báo (${fn(ckg,1)} kg). Hỏi lại NCC cân 1 sp hoặc cân thùng.`:'';
   const sum=k=>r1(rows.reduce((s,x)=>s+x.count*x[k],0));
   const actual=sum('kg'), vol=sum('vol');
-  return {n,ct,ckg:full,g,rows,boxes:rows.reduce((s,x)=>s+x.count,0),actual,vol,charge:Math.max(actual,vol),by:vol>actual?'thể tích':'cân thực',cbm:vol*5000/1e6};
+  return {clash,n,ct,ckg:full,g,rows,boxes:rows.reduce((s,x)=>s+x.count,0),actual,vol,charge:Math.max(actual,vol),by:vol>actual?'thể tích':'cân thực',cbm:vol*5000/1e6};
 }
 const kgWhy=(p,x)=>x.own?'theo NCC':p.g?`${fn(x.pcs)} sp × ${vnum(p.g)} g + 1 kg vỏ`:'';
 const volWhy=x=>x.ct?`${x.ct.map(v=>vnum(v)).join('×')} ÷ 5000`:'';
@@ -1494,7 +1495,7 @@ function qlOut(){
   <div class="scroll"><table class="qtable"><thead><tr><th>Loại thùng</th><th class="n">Số thùng</th><th class="n">Sp / thùng</th><th>Kích thước (cm)</th><th>Cân thực 1 thùng</th><th>Cân thể tích 1 thùng</th></tr></thead><tbody>
   ${p.rows.map(x=>`<tr><td>${x.name}</td><td class="n">${fn(x.count)}</td><td class="n">${fn(x.pcs)}</td><td>${x.ct?dimStr(x.ct):'–'}</td><td><b>${x.kg?fn(x.kg,1)+' kg':'–'}</b><br><small class="mut">${kgWhy(p,x)}</small></td><td><b>${x.vol?fn(x.vol,1)+' kg':'–'}</b><br><small class="mut">${volWhy(x)}</small></td></tr>`).join('')}
   </tbody></table></div>
-  ${p.rows.some(x=>x.pcs<p.n)?`<p class="mut">Một thùng đầy chứa được ${fn(p.n)} sp.</p>`:''}
+  ${p.rows.some(x=>x.pcs<p.n)?`<p class="mut"><b>Thùng đầy</b> là thùng xếp đủ ${fn(p.n)} sp. <b>Thùng lẻ</b> là thùng chứa phần dư ${fn(qn(QL.qty)%p.n)} sp. Đặt tròn ${fn(Math.floor(qn(QL.qty)/p.n)*p.n||p.n)} hoặc ${fn(Math.ceil(qn(QL.qty)/p.n)*p.n)} sp thì không phải trả cước cho chỗ trống.</p>`:''}${p.clash?`<p style="color:var(--red)">${p.clash}</p>`:''}
   <h4 class="qres">② Cân nặng cả lô (${fn(p.boxes)} thùng)</h4><div class="qcards">
     ${tile('Tổng cân thực',p.actual?fn(p.actual,1)+' kg':'–',p.rows.map(x=>`${x.count} × ${fn(x.kg,1)}`).join(' + '))}
     ${tile('Tổng cân thể tích',p.vol?fn(p.vol,1)+' kg':'–',p.rows.map(x=>`${x.count} × ${fn(x.vol,1)}`).join(' + '))}
