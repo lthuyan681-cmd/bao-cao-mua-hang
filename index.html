@@ -1251,12 +1251,12 @@ function deskPack(q){
   return {...p,src:ncc?'NCC báo':rsOf(q)&&!rsOf(q).guess?'gợi ý theo link':'gợi ý',cls:ncc?'g':'a'};
 }
 function dVals(q){
-  const note=String(q.note||''), d=DESK[dKey(q)]||{}, r=rsOf(q), s=parse1688(String(q.spec||''));
-  const p=note.match(/Giá trên link[^:]*:\D*?(\d+(?:,\d+)?)\s*¥/i), w=note.match(/nặng\s*(\d+)\s*g/i), b=note.match(/hộp\s*([\d,]+)\s*×\s*([\d,]+)\s*×\s*([\d,]+)\s*cm/i);
+  // Không lấy số từ cột Note (MKT điền tay). Nguồn: số bạn sửa tay, sheet (cột giá, quy cách) và link 1688 đã đọc.
+  const d=DESK[dKey(q)]||{}, r=rsOf(q), s=parse1688(String(q.spec||''));
   const eu=q.country==='Tây Ban Nha', last=eu?null:sheetRate(q.country), qty=d.qty??(q.qty||100);
-  const g=r?.g||(w?+w[1]:0)||qn(s.g)||(num(q.kg)&&q.qty?Math.round(num(q.kg)*1000/q.qty):0);
-  const box=r?.box||(b?b.slice(1).map(qn):null)||s.box||null, t=tierOf(r,qn(qty));
-  return {qty, price:d.price??(q.priceN?String(q.priceN).replace('.',','):t?vnum(t):p?p[1]:''), g:d.g??(g?vnum(g):''), dim:d.dim??(box?dimStr(box):''), dom:d.dom??(q.dom||'30'),
+  const g=r?.g||qn(s.g)||(num(q.kg)&&q.qty?Math.round(num(q.kg)*1000/q.qty):0);
+  const box=r?.box||s.box||null, t=tierOf(r,qn(qty));
+  return {qty, price:d.price??(q.priceN?String(q.priceN).replace('.',','):t?vnum(t):''), g:d.g??(g?vnum(g):''), dim:d.dim??(box?dimStr(box):''), dom:d.dom??(q.dom||'30'),
     rate:d.rate??(eu?'13,68':last?String(num(last.rate)).replace('.',','):''), eu, add:q.country==='KSA'?5:0};
 }
 function dCalc(q){
@@ -1279,7 +1279,7 @@ function deskHtml(){
   return `<section class="panel noprint"><div class="panel-h"><b>Yêu cầu đang chờ (${rows.length})</b><span class="mut">gồm đang xử lý và chưa ghi trạng thái · sửa số là ra đơn giá · số nhập được giữ lại trên máy này</span></div>
   <label class="mut"><input type="checkbox" id="dold" ${DOLD?'checked':''}> Hiện cả ${deskAll().filter(q=>!isRecent(q)).length} dòng cũ chưa xong</label>
   ${rows.length?`<div class="scroll"><table class="qtable"><thead><tr><th>Sản phẩm</th><th>Đóng thùng</th><th>Cân 1 sp / hộp</th><th>SL</th><th>Giá ¥</th><th>Ship ¥</th><th>Cước/kg</th><th>Cân nặng cả lô</th><th class="n">Đơn giá (đ)</th><th></th></tr></thead><tbody>${rows.map((q,i)=>`<tr>
-    <td style="min-width:220px"><b>${esc(q.name)}</b> ${src(q)} ${link(q.url,'NCC')}<br><span class="tag">${esc(q.country)}</span> ${/bluetooth|sac|co pin|un38|led /.test(norm(q.name+' '+q.note))&&!/khong pin/.test(norm(q.note))?'<span class="tag a">có pin: hỏi cước</span>':''} <span class="mut">${q.team} · ${fd(q.date)} · ${q.status}</span>${q.cls||q.note?`<details><summary>Yêu cầu / ghi chú</summary><p class="mut">${esc([q.cls,q.note].filter(Boolean).join(' — '))}</p></details>`:''}</td>
+    <td style="min-width:220px"><b>${esc(q.name)}</b> ${src(q)} ${link(q.url,'NCC')}${linkTag(q)}<br><span class="tag">${esc(q.country)}</span> ${/bluetooth|sac|co pin|un38|led /.test(norm(q.name+' '+q.note))&&!/khong pin/.test(norm(q.note))?'<span class="tag a">có pin: hỏi cước</span>':''} <span class="mut">${q.team} · ${fd(q.date)} · ${q.status}</span>${q.cls||q.note?`<details><summary>Yêu cầu / ghi chú</summary><p class="mut">${esc([q.cls,q.note].filter(Boolean).join(' — '))}</p></details>`:''}</td>
     <td style="min-width:170px" id="dpack${i}">${packCell(q)}</td><td class="nw">${inp(q,i,'g',70)} g<br><input data-d="${i}.dim" value="${esc(dVals(q).dim)}" placeholder="D×R×C cm" style="width:100px"></td><td>${inp(q,i,'qty',60)}</td><td>${inp(q,i,'price',60)}</td><td>${inp(q,i,'dom',50)}</td><td>${inp(q,i,'rate',55)}<br><span class="mut">${dVals(q).eu?'$':'¥'}</span></td><td class="nw" id="dw${i}">${dWeight(q)}</td>
     <td class="n" id="dout${i}">${dOut(q)}</td>
     <td class="nw"><button class="btn primary" data-save="${i}">Lưu vào sheet</button><br><button class="btn" data-dcopy="${i}">Chép</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Không còn yêu cầu nào đang chờ.</div>'}
@@ -1328,8 +1328,18 @@ document.addEventListener('click',async e=>{
 });
 /* ===== Phân tích & đề xuất mua hàng ===== */
 /* Thông tin đọc từ trang 1688 / sheet ngày 28/12/2026. box = hộp 1 sp (cm), g = cân 1 sp; carton = [sp/thùng, dài, rộng, cao, kg] do NCC báo */
+let READ={}; try{ READ=JSON.parse(store.get('read1688')||'{}'); }catch{}
+const offerNo=u=>(String(u||'').match(/offer\/(\d+)/)||[])[1];
+function linkTag(q){
+  const id=offerNo(q.url), r=rsOf(q);
+  if(!id) return '<br><span class="tag">chưa có link 1688</span>';
+  if(!r) return '<br><span class="tag a">link chưa được đọc</span>';
+  return `<br><span class="tag g">số lấy từ link 1688 · ${RS[id]?'đọc '+(r.at||'28/12'):'bạn gửi'}</span>${r.warn?`<br><small class="mut">${r.warn}</small>`:''}`;
+}
 const RS={
- '765058847882':{box:[13,9,16],g:500,tiers:[[1,51]],warn:'Bản đơn; bản đôi nặng 980 g'},
+ '798087877779':{box:[32,26,0.9],g:160,tiers:[[1,9.8]],at:'29/12',warn:'Trang ghi từ 50 cái: hỏi NCC số mua tối thiểu'},
+ '1070114428640':{box:[40,16,16],g:1350,tiers:[[1,23.5]],at:'29/12',warn:'Bản có ruột, cuộn hút Ø16×40 cm (trải ra 62×41×13 cm)'},
+ '765058847882':{box:[13,9,16],g:500,tiers:[[1,51]],at:'29/12',warn:'Bản đơn; bản đôi nặng 980 g'},
  '1051364546246':{box:[5.5,4,7],g:122,tiers:[[1,42],[2,39]]},
  '1019029919986':{box:[24.2,11.6,6.5],g:483,tiers:[[1,44]]},
  '1060444723996':{carton:[40,60.5,44,53,19.5],tiers:[[1,17.1]]},
@@ -1341,7 +1351,7 @@ const RS={
  '1071093379251':{box:[10,10,5],g:120,tiers:[[1,12.9],[12,12.7]],guess:'link không ghi kích thước hộp'},
  '861032255699':{box:[8.8,8.8,3.3],g:188,tiers:[[1,45]]}
 };
-const rsOf=q=>RS[(String(q.url||'').match(/offer\/(\d+)/)||[])[1]];
+const rsOf=q=>RS[offerNo(q.url)]||READ[offerNo(q.url)];
 function packOf(q){
   const r=rsOf(q);
   if(r&&r.carton){ const [pcs,l,w,h,kg]=r.carton; return {pcs,dim:`${l}×${w}×${h}`,kg:Math.max(kg,l*w*h/5000)/pcs,bulky:l*w*h/5000>kg*1.2,level:'NCC báo',cls:'g'}; }
@@ -1620,7 +1630,10 @@ function takeHash(){
   try{
     const d=JSON.parse(decodeURIComponent(location.hash.slice(6)));
     Object.assign(QL,{url:String(d.u||''),raw:String(d.t||'')}); qlFill(parse1688(QL.raw));
-    qlSave(); view='quote'; QTAB='link'; store.set('qtab',QTAB); if(DATA) render();
+    qlSave();
+    const id=offerNo(QL.url), g=qn(QL.g), box=String(QL.box||'').split(/[×x*]/).map(qn).filter(Boolean), price=qn(QL.price);
+    if(id&&(g||box.length===3)){ READ[id]={g:g||0,box:box.length===3?box:null,tiers:price?[[1,price]]:null}; store.set('read1688',JSON.stringify(READ)); }
+    view='quote'; QTAB='link'; store.set('qtab',QTAB); if(DATA) render();
   }catch{ alert('Không đọc được dữ liệu từ trang 1688. Dùng cách Ctrl+A, Ctrl+C.'); }
   history.replaceState(null,'',location.pathname+location.search);
 }
