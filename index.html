@@ -1736,8 +1736,8 @@ const priceCols=[
 ];
 RENDER.follow=()=>{
   const r=range(F.period);
-  const rows=DATA.lots.filter(l=>common(l)&&(!F.unit||l.carrier===F.unit)&&(!F.status||(F.status==='Đang trễ'?l.late:l.state===F.status))
-    &&(F.etaFrom||F.etaTo?etaIn(l):F.period==='all'||[l.order,l.actual,l.eta].some(d=>within(d,r.a,r.b)))&&(!F.flag||KPI_FLAGS[F.flag](l))).sort(newest);
+  const rows=DATA.lots.filter(l=>common(l)&&(!F.unit||l.carrier===F.unit)&&(!F.status||(F.status==='Đang trễ'?l.late:F.status==='Đang chờ về'?l.state!=='Đã về kho'&&l.state!=='Chưa mua':l.state===F.status))
+    &&(F.etaFrom||F.etaTo?etaIn(l):F.status==='Đang chờ về'||F.period==='all'||[l.order,l.actual,l.eta].some(d=>within(d,r.a,r.b)))&&(!F.flag||KPI_FLAGS[F.flag](l))).sort(newest);
   const c=s=>rows.filter(l=>l.state===s).length;
   const seg=`<div class="seg noprint"><button data-fm="track" class="${FMODE==='track'?'on':''}">Tiến độ hàng</button><button data-fm="price" class="${FMODE==='price'?'on':''}">Giá &amp; chênh lệch</button></div>`;
   if(FMODE==='price'){
@@ -1814,11 +1814,9 @@ function filterBar(){
   if(F.period==='custom'&&!noPeriod) h+=`<label>Từ ngày<input type="date" data-f="from" value="${F.from}"></label><label>Đến ngày<input type="date" data-f="to" value="${F.to}"></label>`;
   h+=sel('country','Thị trường',uniq([...DATA.lots,...DATA.quotes].filter(byTeam).map(x=>x.country)));
   if(view==='kpi') h+=`<label>Hạn đặt hàng (ngày làm việc)<input type="number" min="0" max="60" data-k="target" value="${ORDER_TARGET}"></label>`;
-  if(view==='quote') h+='';
-  h+=sel('status','Trạng thái xử lý',['Đã báo giá','Đang xử lý','Chưa xử lý','Chưa ghi trạng thái'])+sel('unit','Nguồn hàng',uniq(DATA.quotes.filter(byTeam).map(x=>x.source)));
+  if(view==='quote') h+=sel('status','Trạng thái xử lý',['Đã báo giá','Đang xử lý','Chưa xử lý','Chưa ghi trạng thái'])+sel('unit','Nguồn hàng',uniq(DATA.quotes.filter(byTeam).map(x=>x.source)));
   if(view==='follow') h+=`<label>Dự kiến về ngày<input type="date" data-f="etaFrom" value="${F.etaFrom||''}"></label><label>đến ngày (nếu lọc khoảng)<input type="date" data-f="etaTo" value="${F.etaTo||''}"></label>`;
-  if(view==='follow') h+='';
-  h+=sel('status','Trạng thái đơn',['Đang trễ','Chưa mua','Đã mua','Đang vận chuyển','Đã về kho'])+sel('unit','Đơn vị vận chuyển',uniq(DATA.lots.filter(byTeam).map(x=>x.carrier)))+sel('flag','Theo KPI',['Rẻ hơn ≥5%','Đặt hàng quá hạn','Giao trễ','Thiếu số lượng','Cần cập nhật']);
+  if(view==='follow') h+=sel('status','Trạng thái đơn',['Đang chờ về','Đang trễ','Chưa mua','Đã mua','Đang vận chuyển','Đã về kho'])+sel('unit','Đơn vị vận chuyển',uniq(DATA.lots.filter(byTeam).map(x=>x.carrier)))+sel('flag','Theo KPI',['Rẻ hơn ≥5%','Đặt hàng quá hạn','Giao trễ','Thiếu số lượng','Cần cập nhật']);
   if(view==='pay') h+=sel('kind','Loại',['Tiền hàng','Vận chuyển'])+sel('paid','Thanh toán',['Đã TT','Chưa TT','Chưa ghi'])+sel('unit','Đơn vị',uniq(DATA.payments.filter(byTeam).map(x=>x.unit)));
   h+=`<label>Tìm kiếm<input data-f="q" placeholder="SKU, tên SP, tracking…" value="${esc(F.q)}"></label><span class="spacer"></span><button class="btn" id="excel">Xuất Excel</button><button class="btn" id="print">In / PDF</button>`;
   return h;
