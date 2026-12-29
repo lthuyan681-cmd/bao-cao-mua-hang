@@ -96,6 +96,7 @@ body.mkt aside,body.mkt #filters,body.mkt #teams,body.mkt #errors{display:none}b
 .qtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;border-bottom:2px solid var(--blue);padding-bottom:8px}.qtabs button{padding:9px 16px;border:1px solid #fdba74;border-radius:8px;background:#fff;font-weight:600;cursor:pointer}.qtabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .qcard.charge{background:#ffedd5;border-color:var(--blue);border-width:3px}
 .q1top{align-items:start}.q1top textarea{height:64px;min-height:64px}
+a.bm{display:inline-block;padding:6px 12px;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none;cursor:grab}
 </style>
 </head>
 <body>
@@ -1187,8 +1188,11 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.getElemen
 let DESK={}, WA={};
 try{ DESK=JSON.parse(store.get('desk2')||store.get('desk')||'{}'); if(!store.get('desk2')) Object.values(DESK).forEach(d=>{ delete d.g; delete d.dim; }); WA=JSON.parse(store.get('wa')||'{}'); }catch{}
 const dKey=q=>q._key+'|'+q._row+'|'+norm(q.name).slice(0,30);
-const deskRows=()=>DATA.quotes.filter(q=>TABS[q._key]&&q.name&&byTeam(q)&&(q.date?diff(today(),q.date)<=14&&diff(today(),q.date)>=0:q._key==='euQuote')&&(isPending(q)||(q.date&&!q.unitVnd)))
-  .sort((a,b)=>(b.date||0)-(a.date||0)||a._row-b._row);
+let DOLD=false;
+const isOpen=q=>isPending(q)||q.status==='Chưa ghi trạng thái';
+const deskAll=()=>DATA.quotes.filter(q=>TABS[q._key]&&q.name&&byTeam(q)&&(isOpen(q)||(q.date&&!q.unitVnd&&diff(today(),q.date)<=14)));
+const isRecent=q=>q.date?diff(today(),q.date)<=14&&diff(today(),q.date)>=0:q._key==='euQuote';
+const deskRows=()=>deskAll().filter(q=>DOLD||isRecent(q)).sort((a,b)=>(isRecent(b)?1:0)-(isRecent(a)?1:0)||(b.date||0)-(a.date||0)||a._row-b._row);
 /* Một cách tính duy nhất, theo từng thùng thật:
    cân thực 1 thùng = số sp × cân 1 sp + 1 kg vỏ thùng (hoặc số NCC báo)
    cân thể tích 1 thùng = dài × rộng × cao ÷ 5000
@@ -1272,7 +1276,8 @@ function packCell(q){
 function deskHtml(){
   const rows=deskRows(); window.DROWS=rows;
   const inp=(q,i,k,w)=>`<input inputmode="decimal" data-d="${i}.${k}" value="${esc(dVals(q)[k])}" style="width:${w}px">`;
-  return `<section class="panel noprint"><div class="panel-h"><b>Yêu cầu đang chờ (${rows.length})</b><span class="mut">14 ngày gần nhất · sửa số là ra đơn giá · số nhập được giữ lại trên máy này</span></div>
+  return `<section class="panel noprint"><div class="panel-h"><b>Yêu cầu đang chờ (${rows.length})</b><span class="mut">gồm đang xử lý và chưa ghi trạng thái · sửa số là ra đơn giá · số nhập được giữ lại trên máy này</span></div>
+  <label class="mut"><input type="checkbox" id="dold" ${DOLD?'checked':''}> Hiện cả ${deskAll().filter(q=>!isRecent(q)).length} dòng cũ chưa xong</label>
   ${rows.length?`<div class="scroll"><table class="qtable"><thead><tr><th>Sản phẩm</th><th>Đóng thùng</th><th>Cân 1 sp / hộp</th><th>SL</th><th>Giá ¥</th><th>Ship ¥</th><th>Cước/kg</th><th>Cân nặng cả lô</th><th class="n">Đơn giá (đ)</th><th></th></tr></thead><tbody>${rows.map((q,i)=>`<tr>
     <td style="min-width:220px"><b>${esc(q.name)}</b> ${src(q)} ${link(q.url,'NCC')}<br><span class="tag">${esc(q.country)}</span> ${/bluetooth|sac|co pin|un38|led /.test(norm(q.name+' '+q.note))&&!/khong pin/.test(norm(q.note))?'<span class="tag a">có pin: hỏi cước</span>':''} <span class="mut">${q.team} · ${fd(q.date)} · ${q.status}</span>${q.cls||q.note?`<details><summary>Yêu cầu / ghi chú</summary><p class="mut">${esc([q.cls,q.note].filter(Boolean).join(' — '))}</p></details>`:''}</td>
     <td style="min-width:170px" id="dpack${i}">${packCell(q)}</td><td class="nw">${inp(q,i,'g',70)} g<br><input data-d="${i}.dim" value="${esc(dVals(q).dim)}" placeholder="D×R×C cm" style="width:100px"></td><td>${inp(q,i,'qty',60)}</td><td>${inp(q,i,'price',60)}</td><td>${inp(q,i,'dom',50)}</td><td>${inp(q,i,'rate',55)}<br><span class="mut">${dVals(q).eu?'$':'¥'}</span></td><td class="nw" id="dw${i}">${dWeight(q)}</td>
@@ -1306,6 +1311,7 @@ document.addEventListener('input',e=>{
   if(t.dataset.d){ const [i,k]=t.dataset.d.split('.'), q=DROWS[+i]; (DESK[dKey(q)]||={})[k]=t.value; store.set('desk2',JSON.stringify(DESK)); document.getElementById('dout'+i).innerHTML=dOut(q); document.getElementById('dpack'+i).innerHTML=packCell(q); document.getElementById('dw'+i).innerHTML=dWeight(q); }
   else if(t.dataset.wa){ WA[t.dataset.wa]=t.value.trim(); store.set('wa',JSON.stringify(WA)); }
 });
+document.addEventListener('change',e=>{ if(e.target.id==='dold'){ DOLD=e.target.checked; render(); } });
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.dcopy!==undefined){ const r=dCalc(DROWS[+b.dataset.dcopy]); if(!r) return alert('Nhập đủ giá và cân nặng trước.');
@@ -1323,6 +1329,7 @@ document.addEventListener('click',async e=>{
 /* ===== Phân tích & đề xuất mua hàng ===== */
 /* Thông tin đọc từ trang 1688 / sheet ngày 28/12/2026. box = hộp 1 sp (cm), g = cân 1 sp; carton = [sp/thùng, dài, rộng, cao, kg] do NCC báo */
 const RS={
+ '765058847882':{box:[13,9,16],g:500,tiers:[[1,51]],warn:'Bản đơn; bản đôi nặng 980 g'},
  '1051364546246':{box:[5.5,4,7],g:122,tiers:[[1,42],[2,39]]},
  '1019029919986':{box:[24.2,11.6,6.5],g:483,tiers:[[1,44]]},
  '1060444723996':{carton:[40,60.5,44,53,19.5],tiers:[[1,17.1]]},
@@ -1505,6 +1512,7 @@ function qlCard(){
   <label>Loại hàng<select data-q1="cat">${opt({'':'Chưa rõ',...Object.fromEntries(Object.entries(CATS).filter(([k])=>k!=='*'))},QL.cat)}</select></label>
   <label>Nước đến<span class="checks">${Object.entries(MARKETS).map(([m,v])=>`<span><input type="checkbox" data-q1m="${m}" ${QL.mk[m]?'checked':''}> ${v.label}</span>`).join('')}</span></label></div>
   <details data-open="ncc" ${OPEN.ncc?'open':''}><summary>NCC đã báo quy cách thùng? Nhập vào đây</summary><div class="bar end">${f('n','Số sp / thùng','',90)}${f('ct','Thùng (cm)','D×R×C',120)}${f('ckg','Kg / thùng','',80)}</div></details>
+  ${bmHelp()}
   <div id="q1out">${qlOut()}</div>
   </section>`;
 }
@@ -1589,6 +1597,34 @@ function cartonCell(q){
   return `<div style="min-width:180px"><b>${c.ct?dimStr(c.ct)+' cm':'chưa rõ cỡ'}</b>${c.pcs?` · ${fn(c.pcs)} sp`:''}<br><span class="mut">${c.kg?'thực '+fn(c.kg,1)+' kg · ':''}${v?'thể tích '+fn(v,1)+' kg':''}</span><br><span class="tag ${c.doubt?'a':'g'}">${c.from}</span>${sug&&c.pcs?`<br><small class="mut">hệ thống gợi ý ${fn(sug.n)} sp/thùng</small>`:''}${c.note?`<br><small style="color:var(--red)">${c.note}</small>`:''}</div>`;
 }
 const cartonText=q=>{ const c=cartonOf(q); return c?[c.pcs?c.pcs+' sp/thùng':'',c.ct?dimStr(c.ct)+' cm':'',c.kg?c.kg+' kg':'',c.from].filter(Boolean).join(', '):''; };
+/* ===== Nút một chạm: lấy số từ trang 1688 đang mở ===== */
+/* Chạy trên trang 1688 (người dùng bấm trên thanh dấu trang), chỉ gửi phần giá và quy cách sang báo cáo.
+   Dữ liệu nằm sau dấu # nên không gửi lên máy chủ nào. */
+function grab1688(base){
+  const t=document.body.innerText, i=t.search(/[¥￥]/), k=t.indexOf('商品件重尺');
+  if(i<0){ alert('Không thấy giá trên trang này. Mở đúng trang sản phẩm 1688 rồi bấm lại.'); return; }
+  let d=t.slice(Math.max(0,i-30),i+300); if(k>=0) d+=' '+t.slice(k,k+500);
+  (t.match(/(装箱数|箱规|外箱|毛重|彩盒尺寸|包装尺寸|单个重量|单套重量)[^\n]{0,50}\n?[^\n]{0,30}/g)||[]).slice(0,8).forEach(x=>d+=' '+x);
+  window.open(base+'#1688='+encodeURIComponent(JSON.stringify({u:location.href.split('?')[0],t:d.slice(0,2500)})),'_blank');
+}
+const bmHref=()=>'javascript:'+encodeURIComponent(`(${grab1688.toString()})(${JSON.stringify(location.origin+location.pathname)})`);
+function bmHelp(){
+  return `<details data-open="bm" ${OPEN.bm===false?'':'open'}><summary>⚡ Lấy số tự động bằng 1 chạm (cài 1 lần)</summary>
+  <ol class="mut"><li>Bấm <b>Ctrl+Shift+B</b> để hiện thanh dấu trang của trình duyệt.</li>
+  <li>Dùng chuột <b>kéo</b> nút này thả lên thanh đó: <a class="bm" href="${esc(bmHref())}" onclick="alert('Đừng bấm ở đây: kéo nút này lên thanh dấu trang.');return false">📥 Gửi sang báo giá</a></li>
+  <li>Từ nay: mở trang sản phẩm 1688 → bấm <b>📥 Gửi sang báo giá</b> → báo cáo mở ra với số đã điền.</li></ol>
+  <p class="mut">Vì sao chỉ dán link thì không ra: 1688 không cho trang khác đọc nội dung của nó, nên phải lấy số ngay trên trang 1688 (bằng nút này, hoặc Ctrl+A rồi Ctrl+C ở bước ②).</p></details>`;
+}
+function takeHash(){
+  if(!location.hash.startsWith('#1688=')) return;
+  try{
+    const d=JSON.parse(decodeURIComponent(location.hash.slice(6)));
+    Object.assign(QL,{url:String(d.u||''),raw:String(d.t||'')}); qlFill(parse1688(QL.raw));
+    qlSave(); view='quote'; QTAB='link'; store.set('qtab',QTAB); if(DATA) render();
+  }catch{ alert('Không đọc được dữ liệu từ trang 1688. Dùng cách Ctrl+A, Ctrl+C.'); }
+  history.replaceState(null,'',location.pathname+location.search);
+}
+setTimeout(takeHash,0); window.addEventListener('hashchange',takeHash);
 RENDER.todo=renderTodo;
 RENDER.kpi=renderKpi;
 
@@ -1777,7 +1813,7 @@ const isPending=q=>q.status==='Đang xử lý'||q.status==='Chưa xử lý';
 RENDER.quote=()=>{
   const r=range(F.period);
   const all=DATA.quotes.filter(q=>common(q)&&(!F.status||q.status===F.status)&&(!F.unit||q.source===F.unit));
-  const pending=all.filter(isPending).sort((a,b)=>(b.date||0)-(a.date||0)||b._row-a._row);
+  const pending=all.filter(isOpen).sort((a,b)=>(b.date||0)-(a.date||0)||b._row-a._row);
   const rows=all.filter(q=>F.period==='all'||within(q.date,r.a,r.b)).sort((a,b)=>(b.date||0)-(a.date||0)||b._row-a._row);
   const timed=rows.filter(q=>q.hours!=null), fast=timed.filter(q=>q.hours<=5);
   const strip=s=>norm(s).replace(/^(ksa|uae|kw|kwt|kuwait|es|sk|pl)\s+/,'').trim();
@@ -1949,6 +1985,7 @@ function exportCSV(){
   a.click(); URL.revokeObjectURL(a.href);
 }
 
+document.addEventListener('change',e=>{ if(e.target.id==='dold'){ DOLD=e.target.checked; render(); } });
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.v){ view=b.dataset.v; store.set('view2',view); Object.assign(F,{status:'',unit:'',paid:'',kind:'',flag:''}); render(); }
