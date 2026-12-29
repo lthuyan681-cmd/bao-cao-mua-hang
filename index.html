@@ -1479,10 +1479,17 @@ function qlPack(){
   const p=boxCalc({g:qn(QL.g),box:dimArr(QL.box),n:qn(QL.n),ct:dimArr(QL.ct),ckg:qn(QL.ckg),qty:qn(QL.qty)});
   return {...p,ncc:!!(qn(QL.n)&&dimArr(QL.ct)&&qn(QL.ckg))};
 }
+/* Cước vận chuyển đang dùng cho từng nước, ghi rõ để người xem kiểm được */
+function freightNote(m,r,goods,kg){
+  const usd=MARKETS[m].cur==='USD', add=MARKETS[m].add||0;
+  const src=m==='TBN'?(!QC.cat&&sheetRate(m)?'theo lần báo gần nhất trên sheet':'mức đang dùng cho TBN'):(!QC.cat&&sheetRate(m)?'theo lần báo gần nhất trên sheet':'bảng cước Floria');
+  const line=r.direct?`Cước <b>${vnum(rateOf(m))}${add?' + '+add:''} ${usd?'$':'¥'}/kg</b> × ${fn(kg,1)} kg = ${fn(r.total-goods)} đ <br>(${src})`:`Cước cả chặng: ${fn(r.total-goods)} đ`;
+  return `${line}<br>Hàng + ship nội địa: ${fn(goods)} đ<br>Tổng: ${fn(r.total)} đ${QC.cat==='battery'?'<br><span style="color:var(--red)">chưa có cước riêng cho hàng pin, hỏi lại hãng</span>':''}`;
+}
 function qlPrices(p){
   const bak={...QC};
   Object.assign(QC,{price:QL.price,qty:QL.qty,g:QL.g,perCtn:String(p.n),ckg:String(p.ckg),cl:String(p.ct[0]),cw:String(p.ct[1]),ch:String(p.ct[2]),dom:QL.dom,kg:vnum(p.charge),cat:QL.cat,pack:'',carrier:'',cjk:0,rate:{}});
-  try{ return Object.keys(MARKETS).filter(m=>QL.mk[m]).map(m=>({m,r:routes(m)[0],ban:banned(m)})); }
+  try{ return Object.keys(MARKETS).filter(m=>QL.mk[m]).map(m=>{ const r=routes(m)[0], goods=Math.round((qn(QL.qty)*qn(QL.price)+qn(QL.dom))*QC.cny); return {m,r,ban:banned(m),note:r?freightNote(m,r,goods,p.charge):''}; }); }
   finally{ Object.keys(QC).forEach(k=>delete QC[k]); Object.assign(QC,bak); }
 }
 function qlOut(){
@@ -1501,7 +1508,7 @@ function qlOut(){
     ${tile('Tổng cân thể tích',p.vol?fn(p.vol,1)+' kg':'–',p.rows.map(x=>`${x.count} × ${fn(x.vol,1)}`).join(' + '))}
     ${tile('Cân TÍNH CƯỚC',p.charge?fn(p.charge,1)+' kg':'–',`lấy số lớn hơn: ${p.by}`,' charge')}
   </div>
-  ${res?`<h4 class="qres">③ Đơn giá về kho (đ/sp)</h4><div class="qcards">${res.map(({m,r,ban})=>tile(MARKETS[m].label,r?fn(r.unit):'–',r?(r.direct?'đi thẳng':r.name):ban?'không gửi được':'chưa có giá cước')).join('')}</div>`:'<p class="mut">Nhập giá để ra đơn giá.</p>'}
+  ${res?`<h4 class="qres">③ Đơn giá về kho (đ/sp)</h4><div class="qcards">${res.map(({m,r,ban,note})=>tile(MARKETS[m].label,r?fn(r.unit):'–',(r?(r.direct?'đi thẳng':r.name):ban?'không gửi được':'chưa có giá cước')+(note?'<br>'+note:''))).join('')}</div>`:'<p class="mut">Nhập giá để ra đơn giá.</p>'}
   <div class="bar" style="margin-top:8px"><button class="btn primary" id="qlCopy">Chép quy cách để điền sheet</button><button class="btn" data-copy="ncc">Chép tin hỏi NCC (tiếng Trung)</button></div>
   <p class="mut">Giá chưa gồm thuế nhập khẩu, VAT.</p>`;
 }
