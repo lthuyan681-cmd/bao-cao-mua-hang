@@ -1256,7 +1256,7 @@ const boundRow=()=>{ const id=offerNo(QL.url); return id&&DATA?deskAll().find(q=
 function syncQL(){
   const q=boundRow(); if(!q) return;
   const v=dVals(q), c=deskNcc(q)||{};
-  Object.assign(QL,{price:v.price,g:v.g,box:v.dim,qty:String(v.qty),dom:String(v.dom),n:c.n?String(c.n):'',ct:c.ct?dimStr(c.ct):'',ckg:c.ckg?vnum(c.ckg):''});
+  Object.assign(QL,{name:q.name,price:v.price,g:v.guess?'':v.g,box:v.guess?'':v.dim,qty:String(v.qty),dom:String(v.dom),n:c.n?String(c.n):'',ct:c.ct?dimStr(c.ct):'',ckg:c.ckg?vnum(c.ckg):''});
   if(v.eu) QL.mk={TBN:1};
   if(c.n||c.ct) OPEN.ncc=true;
 }
@@ -1285,6 +1285,7 @@ function deskNccLink(q){
 function deskPack(q){
   const v=dVals(q), ncc=deskNcc(q);
   const p=boxCalc({g:qn(v.g),box:dimArr(v.dim),qty:qn(v.qty),...(ncc||{})});
+  if(v.guess&&!ncc) return {...p,src:'đoán theo loại hàng',cls:'a'};
   return {...p,src:ncc?(ncc.n&&ncc.ct&&ncc.ckg?'NCC báo':'NCC báo một phần, còn lại gợi ý'):rsOf(q)&&!rsOf(q).guess?'gợi ý theo link':'gợi ý',cls:ncc?'g':'a'};
 }
 function dVals(q){
@@ -1293,7 +1294,8 @@ function dVals(q){
   const eu=q.country==='Tây Ban Nha', last=eu?null:sheetRate(q.country), qty=d.qty??(q.qty||100);
   const g=u.g||r?.g||qn(s.g)||(num(q.kg)&&q.qty?Math.round(num(q.kg)*1000/q.qty):0);
   const box=u.box||r?.box||s.box||null, t=tierOf(r,qn(qty));
-  return {qty, price:d.price??(q.priceN?String(q.priceN).replace('.',','):t?vnum(t):''), g:d.g??(g?vnum(g):''), dim:d.dim??(box?dimStr(box):''), dom:d.dom??(String(q.dom||'').trim()?vnum(num(q.dom)):'30'),
+  const gs=!g&&!box&&d.g===undefined&&d.dim===undefined?guessUnit(q.name):null;
+  return {guess:!!gs, qty, price:d.price??(q.priceN?String(q.priceN).replace('.',','):t?vnum(t):''), g:d.g??(gs?vnum(gs.g):g?vnum(g):''), dim:d.dim??(gs?dimStr(gs.box):box?dimStr(box):''), dom:d.dom??(String(q.dom||'').trim()?vnum(num(q.dom)):'30'),
     rate:d.rate??(eu?'13,68':last?String(num(last.rate)).replace('.',','):''), eu, add:q.country==='KSA'?5:0};
 }
 function dCalc(q){
@@ -1303,7 +1305,8 @@ function dCalc(q){
   const total=Math.round(v.eu?goods+kg*rate*qn(QC.usd):goods+kg*(rate+v.add)*qn(QC.cny));
   return {qty,price,kg,dom:qn(v.dom),rate,total,unit:Math.round(total/qty)};
 }
-const dOut=q=>{ const r=dCalc(q); return r?`<span class="big">${fn(r.unit)}</span>`:'<span class="mut">thiếu giá / cân</span>'; };
+const freightUnit=q=>{ const v=dVals(q), kg=deskPack(q).charge, qty=qn(v.qty), rate=qn(v.rate); return kg&&qty&&rate?Math.round(kg*(v.eu?rate*qn(QC.usd):(rate+v.add)*qn(QC.cny))/qty):0; };
+const dOut=q=>{ const r=dCalc(q), g=dVals(q).guess?'<br><small style="color:var(--red)">dự kiến: cân, hộp đang đoán</small>':''; if(r) return `<span class="big">${fn(r.unit)}</span>${g}`; const f=freightUnit(q); return (f?`<small>cước ~${fn(f)} đ/sp</small><br>`:'')+'<span class="mut">nhập giá ¥ để ra đơn giá</span>'+g; };
 const dWeight=q=>{ const p=deskPack(q), kg=num(q.kg); return weightHtml(p)+(kg&&p.charge&&Math.abs(kg-p.charge)>p.charge*0.15?`<br><small style="color:var(--red)">sheet đang ghi ${fn(kg,1)} kg</small>`:''); };
 function packCell(q){
   const p=deskPack(q);
@@ -1498,6 +1501,14 @@ function parse1688(raw){
 }
 /* Gợi ý đóng thùng: xếp thử các chiều của hộp, tối đa 200 sp, khoảng 18,5 kg và thùng 62×46×55 cm
    (mức hiệu chỉnh theo các thùng nhà cung cấp đã báo trong sheet) */
+/* Khi chưa có cân và hộp: đoán theo tên hàng để vẫn ra giá dự kiến. Số đoán thô, luôn gắn nhãn. */
+const GUESS=[[/ghế|bàn gấp/,5000,[55,25,60]],[/vỏ gối/,120,[28,20,2]],[/khung ảnh/,400,[25,20,4]],[/mi giả|lông mi|móng/,60,[11,11,3]],[/bịt mắt/,80,[22,12,4]],[/xà phòng|soap/,130,[9,6,3.5]],
+  [/viên|capsule|supplement|fuel/,150,[7,7,12]],[/serum|tinh dầu|xịt|dung dịch|kem |gel|dầu |spray|oil|chai/,200,[6,6,15]],[/phấn|palette|eyeshadow/,90,[12,9,2]],
+  [/đệm|gối/,400,[40,30,6]],[/lưới|miếng|dán|sticker/,80,[20,15,1.5]],[/đèn|máy|loa|quạt|massage/,500,[18,12,8]]];
+function guessUnit(name){
+  const t=String(name||'').normalize('NFC').toLowerCase(), x=GUESS.find(a=>a[0].test(t));
+  return x?{g:x[1],box:x[2],why:'đoán theo loại hàng'}:{g:300,box:[15,10,8],why:'đoán cỡ trung bình (chưa nhận ra loại hàng)'};
+}
 function suggestCarton(box,g){
   const cap=Math.max(1,Math.min(200,g?Math.floor(18500/g):200));
   if(!box) return {n:cap,ct:[60,43,50]};
@@ -1515,7 +1526,9 @@ function suggestCarton(box,g){
 const dimStr=a=>a?a.map(x=>vnum(+(+x).toFixed(1))).join('×'):'';
 const dimArr=s=>{ const a=String(s||'').split(/[x×*]/i).map(qn); return a.length===3&&a.every(Boolean)?a:null; };
 function qlPack(){
-  const p=boxCalc({g:qn(QL.g),box:dimArr(QL.box),n:qn(QL.n),ct:dimArr(QL.ct),ckg:qn(QL.ckg),qty:qn(QL.qty)});
+  const none=!qn(QL.g)&&!dimArr(QL.box)&&!(qn(QL.n)&&dimArr(QL.ct)), gs=none?guessUnit(QL.name):null;
+  const p=boxCalc({g:gs?gs.g:qn(QL.g),box:gs?gs.box:dimArr(QL.box),n:qn(QL.n),ct:dimArr(QL.ct),ckg:qn(QL.ckg),qty:qn(QL.qty)||100});
+  p.guess=gs;
   return {...p,ncc:!!(qn(QL.n)&&dimArr(QL.ct)&&qn(QL.ckg))};
 }
 /* Cước vận chuyển đang dùng cho từng nước, ghi rõ để người xem kiểm được */
@@ -1538,7 +1551,8 @@ function qlOut(){
   const qty=qn(QL.qty), res=qty&&qn(QL.price)&&p.charge?qlPrices(p):null;
   const tile=(l,v,s,c)=>`<div class="qcard${c||''}"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
   if(!qty) return '<p class="mut">Nhập số lượng để tính thùng.</p>';
-  return `<h4 class="qres">① Đóng thùng cho ${fn(qty)} sản phẩm <span class="tag ${p.ncc?'g':'a'}">${p.ncc?'NCC báo':'gợi ý, chờ NCC xác nhận'}</span></h4>
+  const gnote=p.guess?`<p style="padding:8px 10px;border-radius:8px;background:#fff4e0"><b>Giá dự kiến, ${p.guess.why}:</b> 1 sản phẩm ${fn(p.guess.g)} g, hộp ${dimStr(p.guess.box)} cm. Có số thật thì nhập vào ô Cân / Hộp, giá tự đổi.</p>`:'';
+  return `${gnote}<h4 class="qres">① Đóng thùng cho ${fn(qty)} sản phẩm <span class="tag ${p.ncc?'g':'a'}">${p.ncc?'NCC báo':'gợi ý, chờ NCC xác nhận'}</span></h4>
   <div class="scroll"><table class="qtable"><thead><tr><th>Loại thùng</th><th class="n">Số thùng</th><th class="n">Sp / thùng</th><th>Kích thước (cm)</th><th>Cân thực 1 thùng</th><th>Cân thể tích 1 thùng</th></tr></thead><tbody>
   ${p.rows.map(x=>`<tr><td>${x.name}</td><td class="n">${fn(x.count)}</td><td class="n">${fn(x.pcs)}</td><td>${x.ct?dimStr(x.ct):'–'}</td><td><b>${x.kg?fn(x.kg,1)+' kg':'–'}</b><br><small class="mut">${kgWhy(p,x)}</small></td><td><b>${x.vol?fn(x.vol,1)+' kg':'–'}</b><br><small class="mut">${volWhy(x)}</small></td></tr>`).join('')}
   </tbody></table></div>
@@ -1555,7 +1569,7 @@ function qlOut(){
 /* Điền từ link: nếu link đang nằm trong yêu cầu của MKT thì lấy đúng số ở đó */
 function qlFromUrl(u){
   const id=qlOfferId(u), row=id&&deskRows().find(q=>qlOfferId(q.url)===id), r=RS[id];
-  if(row){ const v=dVals(row), c=deskNcc(row)||{}; qlFill({price:v.price,g:v.g,box:dimArr(v.dim),...c}); QL.qty=String(v.qty); QL.dom=String(v.dom); if(v.eu) QL.mk={TBN:1}; return; }
+  if(row){ const v=dVals(row), c=deskNcc(row)||{}; QL.name=row.name; qlFill({price:v.price,g:v.guess?'':v.g,box:v.guess?null:dimArr(v.dim),...c}); QL.qty=String(v.qty); QL.dom=String(v.dom); if(v.eu) QL.mk={TBN:1}; return; }
   qlFill(r?{price:tierOf(r,qn(QL.qty)),g:r.g,box:r.box,...(r.carton?{n:r.carton[0],ct:r.carton.slice(1,4),ckg:r.carton[4]}:{})}:{});
 }
 function qlCard(){
@@ -1565,13 +1579,13 @@ function qlCard(){
   return `<section class="panel noprint" id="q1">
   <div class="panel-h"><b>Tính giá nhanh</b><span class="spacer"></span><button class="btn" id="qlClear">Sản phẩm khác</button></div>
   <div class="q1top"><label>① Dán link 1688<input data-q1="url" value="${esc(QL.url||'')}" placeholder="https://detail.1688.com/offer/…"></label>
-  <label>② Mở link, bấm Ctrl+A rồi Ctrl+C, dán vào đây (hoặc dán tin NCC trả lời)<textarea data-q1="raw" rows="2" placeholder="Dán nội dung trang…">${esc(QL.raw||'')}</textarea></label></div>
-  <p class="mut">${QL.url&&!QL.raw&&!known?`Trang báo cáo không tự mở được 1688. ${link(QL.url,'Mở link')} rồi làm bước ②.`:known&&!QL.raw?'Link này đã được đọc sẵn (28/12).':'Kiểm lại các số bên dưới, sai thì sửa trực tiếp.'}</p>
-  <div class="bar end">${f('price','Giá ¥ / sp','¥',80)}${f('qty','Số lượng','100',80)}${f('g','Cân 1 sp (g)','g',80)}${f('box','Hộp 1 sp (cm)','D×R×C',110)}${f('dom','Ship nội địa ¥','30',80)}
+  <label>② Không bắt buộc: dán tin NCC trả lời<textarea data-q1="raw" rows="2" placeholder="Dán nội dung trang…">${esc(QL.raw||'')}</textarea></label></div>
+  <p class="mut">${QL.url&&!QL.raw&&!known?`${link(QL.url,'Mở link')}, xem giá rồi nhập vào ô Giá ¥. Không có cân, hộp thì trang tự đoán.`:known&&!QL.raw?'Link này đã được đọc sẵn (28/12).':'Kiểm lại các số bên dưới, sai thì sửa trực tiếp.'}</p>
+  <div class="bar end">${f('name','Tên sản phẩm','vd: mi giả nam châm',200)}${f('price','Giá ¥ / sp','¥',80)}${f('qty','Số lượng','100',80)}${f('g','Cân 1 sp (g)','g',80)}${f('box','Hộp 1 sp (cm)','D×R×C',110)}${f('dom','Ship nội địa ¥','30',80)}
   <label>Loại hàng<select data-q1="cat">${opt({'':'Chưa rõ',...Object.fromEntries(Object.entries(CATS).filter(([k])=>k!=='*'))},QL.cat)}</select></label>
   <label>Nước đến<span class="checks">${Object.entries(MARKETS).map(([m,v])=>`<span><input type="checkbox" data-q1m="${m}" ${QL.mk[m]?'checked':''}> ${v.label}</span>`).join('')}</span></label></div>
   <details data-open="ncc" ${OPEN.ncc?'open':''}><summary>NCC đã báo quy cách thùng? Nhập vào đây</summary><div class="bar end">${f('n','Số sp / thùng','',90)}${f('ct','Thùng (cm)','D×R×C',120)}${f('ckg','Kg / thùng','',80)}</div></details>
-  ${bmHelp()}
+
   ${boundNote()}${skuPick()}
   <div id="q1out">${qlOut()}</div>
   </section>`;
