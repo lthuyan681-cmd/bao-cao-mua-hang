@@ -1306,7 +1306,7 @@ function dCalc(q){
   return {qty,price,kg,dom:qn(v.dom),rate,total,unit:Math.round(total/qty)};
 }
 const freightUnit=q=>{ const v=dVals(q), kg=deskPack(q).charge, qty=qn(v.qty), rate=qn(v.rate); return kg&&qty&&rate?Math.round(kg*(v.eu?rate*qn(QC.usd):(rate+v.add)*qn(QC.cny))/qty):0; };
-const dOut=q=>{ const r=dCalc(q), g=dVals(q).guess?'<br><small style="color:var(--red)">dự kiến: cân, hộp đang đoán</small>':''; if(r) return `<span class="big">${fn(r.unit)}</span>${g}`; const f=freightUnit(q); return (f?`<small>cước ~${fn(f)} đ/sp</small><br>`:'')+'<span class="mut">nhập giá ¥ để ra đơn giá</span>'+g; };
+const dOut=q=>{ const r=dCalc(q), g=deskPack(q).src==='đoán theo loại hàng'?'<br><small style="color:var(--red)">dự kiến: cân, hộp đang đoán</small>':''; if(r) return `<span class="big">${fn(r.unit)}</span>${g}`; const f=freightUnit(q); return (f?`<small>cước ~${fn(f)} đ/sp</small><br>`:'')+'<span class="mut">nhập giá ¥ để ra đơn giá</span>'+g; };
 const dWeight=q=>{ const p=deskPack(q), kg=num(q.kg); return weightHtml(p)+(kg&&p.charge&&Math.abs(kg-p.charge)>p.charge*0.15?`<br><small style="color:var(--red)">sheet đang ghi ${fn(kg,1)} kg</small>`:''); };
 function packCell(q){
   const p=deskPack(q);
