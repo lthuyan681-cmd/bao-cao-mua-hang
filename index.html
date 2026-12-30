@@ -1392,7 +1392,15 @@ const RS={
  '1024534659880':{carton:[200,51,32,21.2,11.2],tiers:[[1,5],[400,4.8]]},
  '1081091399519':{box:[10.5,9.5,4.2],g:90,tiers:[[1,20.5],[200,20],[1000,19]]},
  '1071093379251':{box:[10,10,5],g:120,tiers:[[1,12.9],[12,12.7]],guess:'link không ghi kích thước hộp'},
- '861032255699':{box:[8.8,8.8,3.3],g:188,tiers:[[1,45]]}
+ '861032255699':{box:[8.8,8.8,3.3],g:188,tiers:[[1,45]]},
+ '641663285061':{g:76,tiers:[[10,57],[500,51]],at:'30/12',warn:'Giá 51–75 ¥ tùy cỡ và số lượng; link không ghi cỡ gói'},
+ '850432357173':{box:[26,18,2],g:100,tiers:[[1,45]],at:'30/12'},
+ '1072639689417':{tiers:[[1,8.5]],at:'30/12',warn:'Mẫu 6,5 hoặc 8,5 ¥: đang lấy 8,5. Link không ghi cân'},
+ '1057752953115':{box:[22,16,3],g:410,tiers:[[1,8]],at:'30/12',warn:'Đang lấy bản 2 ô 7inch kèm mực; bản không mực 4,1 ¥, cỡ lớn đắt hơn'},
+ '1106101074508':{tiers:[[1,8.1]],at:'30/12',warn:'Bộ 2 mực + 4 giấy + 4 khung. Link không ghi cân'},
+ '1054153476127':{tiers:[[1,24]],at:'30/12',warn:'Hộp 220 g, giá 22–24 ¥ tùy số lượng. Thực phẩm bổ sung: hỏi hãng có nhận không'},
+ '913601500826':{box:[22,12.5,0.3],g:13,tiers:[[1,14.5]],at:'30/12',warn:'Giá 11,5–14,5 ¥ tùy mẫu và số lượng: đang lấy 14,5'},
+ '1029335877321':{tiers:[[2,5.5],[200,5.4],[800,5.3]],at:'30/12',warn:'Link không ghi cân'}
 };
 const rsOf=q=>RS[offerNo(q.url)]||READ[offerNo(q.url)];
 function packOf(q){
@@ -1580,7 +1588,7 @@ function qlCard(){
   <div class="panel-h"><b>Tính giá nhanh</b><span class="spacer"></span><button class="btn" id="qlClear">Sản phẩm khác</button></div>
   <div class="q1top"><label>① Dán link 1688<input data-q1="url" value="${esc(QL.url||'')}" placeholder="https://detail.1688.com/offer/…"></label>
   <label>② Không bắt buộc: dán tin NCC trả lời<textarea data-q1="raw" rows="2" placeholder="Dán nội dung trang…">${esc(QL.raw||'')}</textarea></label></div>
-  <p class="mut">${QL.url&&!QL.raw&&!known?`${link(QL.url,'Mở link')}, xem giá rồi nhập vào ô Giá ¥. Không có cân, hộp thì trang tự đoán.`:known&&!QL.raw?'Link này đã được đọc sẵn (28/12).':'Kiểm lại các số bên dưới, sai thì sửa trực tiếp.'}</p>
+  <p class="mut">${QL.url&&!QL.raw&&!known?`${link(QL.url,'Mở link')}, xem giá rồi nhập vào ô Giá ¥. Không có cân, hộp thì trang tự đoán.`:known&&!QL.raw?'Link này đã được đọc sẵn.':'Kiểm lại các số bên dưới, sai thì sửa trực tiếp.'}</p>
   <div class="bar end">${f('name','Tên sản phẩm','vd: mi giả nam châm',200)}${f('price','Giá ¥ / sp','¥',80)}${f('qty','Số lượng','100',80)}${f('g','Cân 1 sp (g)','g',80)}${f('box','Hộp 1 sp (cm)','D×R×C',110)}${f('dom','Ship nội địa ¥','30',80)}
   <label>Loại hàng<select data-q1="cat">${opt({'':'Chưa rõ',...Object.fromEntries(Object.entries(CATS).filter(([k])=>k!=='*'))},QL.cat)}</select></label>
   <label>Nước đến<span class="checks">${Object.entries(MARKETS).map(([m,v])=>`<span><input type="checkbox" data-q1m="${m}" ${QL.mk[m]?'checked':''}> ${v.label}</span>`).join('')}</span></label></div>
